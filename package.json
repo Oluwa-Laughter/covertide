@@ -3,6 +3,9 @@
   "private": true,
   "packageManager": "pnpm@10.18.0",
   "scripts": {
+    "dev": "pnpm --filter @covertide/web dev",
+    "build": "pnpm --filter @covertide/web build",
+    "typecheck": "pnpm --filter @covertide/web typecheck",
     "test:contracts": "cd contracts && forge test",
     "fmt": "cd contracts && forge fmt",
     "abi": "cd contracts && forge build && node ../packages/shared/build-abi.mjs"

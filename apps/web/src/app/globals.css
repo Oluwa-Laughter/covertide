@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-foam: #f1f7f4;
+  --color-deep: #06303a;
+  --color-tide: #0a7468;
+  --color-shallow: #8cc9bc;
+  --color-lamp: #ffc34d;
+  --color-slate: #46626a;
+  --color-mist: #a9c4c2;
+  --color-ember: #b3372b;
+  --font-display: var(--font-gabarito), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+}
+
+html { background: var(--color-foam); color: var(--color-deep); -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; overflow-x: clip; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--color-lamp); outline-offset: 3px; border-radius: 6px; }
+::selection { background: var(--color-lamp); color: var(--color-deep); }
+.wrap { width: min(100% - 2.5rem, 76rem); margin-inline: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto; }
+
+/* Hero parts wait below the water until the tide brings them in. Without motion they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-rise] { visibility: hidden; }
+}

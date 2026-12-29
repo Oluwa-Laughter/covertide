@@ -5,7 +5,7 @@ Our deadline is **12 Jan 2027**. The official one is 15 Jan, 23:59 UTC. The gap 
 | By | Done means | State |
 | --- | --- | --- |
 | Dec 30 | `CoverPlans` deployed and verified on BSC testnet. One real fund, accept, check and decrypt | |
-| Dec 30 | Landing page with the tide scene | |
+| Dec 30 | Landing page with the tide scene | Built Dec 29, not hosted |
 | Jan 1 | Recipient flow: share link, accept, floor, balance, pay | |
 | Jan 3 | Sponsor flow: create, fund, statement, close | |
 | **Jan 4** | **Go or no-go on borrowing.** Go only if two people completed the whole refill flow without help | |

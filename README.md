@@ -9,7 +9,8 @@ a check that does nothing look the same.
 | Part | State |
 | --- | --- |
 | Refill contract, `CoverPlans` | Written, 24 local tests passing. Not deployed, not audited |
-| Web app | In progress. The landing page comes first, wallet flows next |
+| Landing page | Built. Runs locally, not hosted yet |
+| Wallet flows: accept, fund, pay | Next |
 | Refill bot | Not started |
 | Borrowing cUSDC against BNB | [Designed](docs/loan-design.md), not started |
 
