@@ -1,19 +1,20 @@
 <p align="center"><img src="brand/banner.svg" alt="Covertide. Keep your people covered." width="100%"></p>
 
 Covertide lets someone support family with confidential stablecoins on BNB Chain, using their own cUSDC or borrowing it
-against BNB. A sponsor funds a pot, the recipient
-sets a private floor, and a scheduled check refills the recipient when they run low. On-chain, a check that refills and
+against BNB. A sponsor funds a pot, the recipient sets a private floor, and a scheduled check refills the recipient when
+they run low. On-chain, a check that refills and
 a check that does nothing look the same.
 
 ## Status
 
 | Part | State |
 | --- | --- |
-| Refill contract, `CoverPlans` | Written, 24 local tests passing. Not deployed, not audited |
+| Refill contract, `CoverPlans` | Written, 28 local tests passing. Not deployed, not audited |
 | Landing page | Built. Runs locally, not hosted yet |
 | Recipient and sponsor app | Not started |
 | Refill bot | Not started |
-| Borrowing cUSDC against BNB | [Designed](docs/loan-design.md), not started |
+| Loan contract, `CoverLoans` | Written, 27 local tests passing. Not deployed, not audited |
+| Borrow app | Not started |
 
 ## Who can see what
 
@@ -26,6 +27,15 @@ a check that does nothing look the same.
 | Total refilled | no | once per period | by adding up what they saw |
 | Payment amount | no | no | yes, and so does the payee |
 | Addresses, sponsor-recipient link, payees, timing | yes | yes | yes |
+
+For a loan:
+
+| Data | Public | Borrower | Lender |
+| --- | --- | --- | --- |
+| Amount borrowed, debt, repayments | no | yes | can work out loan sizes from what is left in the pool |
+| Debt still unpaid when an overdue loan is settled | yes | yes | yes |
+| BNB locked, the most it could borrow, deadline, which pot it filled | yes | yes | yes |
+| Whether a loan is fully repaid, after each repayment | yes | yes | yes |
 
 Closing a plan early returns the pot, so the sponsor learns what was refilled since the last statement. Wrapping and
 unwrapping the token are public amounts. Decryption relies on Zama's coprocessors and key management network.

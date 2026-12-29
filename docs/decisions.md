@@ -13,8 +13,16 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 ## Architecture
 
 - **Monorepo:** pnpm workspaces. `contracts`, `packages/shared`, then `apps/web` and `apps/keeper`.
-- **Contracts:** `CoverPlans` and a separate `CoverLoans`. They never call each other, so a loan bug cannot
-  reach family pots. Borrowed cUSDC goes to the sponsor's wallet, and the sponsor funds the plan from there.
+- **Contracts:** `CoverPlans` and a separate `CoverLoans`. `CoverLoans` can only add money to a pot, through the same
+  `fund` anyone can call. It can never take money out, so a loan bug cannot drain family pots. `CoverPlans` does not know
+  that `CoverLoans` exists. *Changed 29 Dec: they used to never call each other, and the borrower funded the pot from
+  their wallet. That cost a second encryption, 20 to 60 s on a phone, for no extra safety.*
+- **One proof to start:** `createAndFund` takes the cap and the first deposit under one proof, for the same reason.
+- **Anyone can add to a pot, only the sponsor gets it back.** The app says this before someone else adds money.
+- **BNB price:** a Chainlink-style BNB/USD feed with 8 decimals. The candidate on BSC testnet is
+  `0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526`. Read it on-chain before deploying. Prices older than a day are refused.
+- **Lender:** one address supplies the loan pool and receives BNB from overdue loans. On testnet that is us. It cannot
+  touch BNB behind a loan that is not overdue, but it can work out the size of loans from what is left in the pool.
 - **No proxy, owner, pause or fee.** A bug means a new deployment and a clear notice in the app.
 - **No database and no accounts.** The chain is the state. A table linking families to wallets would be a privacy risk.
 - **Encryption wait:** measured on 29 Dec. The first encryption downloads about 4.6 MB and took 24 to 175 s on a laptop,
@@ -27,8 +35,8 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
   pinned exactly. It is a private package and never ships in the app.
 - **Keeper:** one TypeScript script on a schedule. It reads public plan data and calls `checkMany`, ten plans at a time.
   Anyone can also press "Check now", so the app does not depend on our bot.
-- **Timing on testnet:** a check every 10 minutes and a one-day period, so people can see it work. The app says so. The
-  product setting is one check a day and a 30-day period.
+- **Timing on testnet:** a check every 10 minutes and a one-day period, so people can see it work, and loans of
+  one day. The app says so. The product setting is one check a day, a 30-day period and a 30-day loan.
 
 ## Security
 

@@ -38,8 +38,9 @@ contract LiveRun is Script {
         token.wrap(sponsor, WRAP);
         token.setOperator(address(app), uint48(block.timestamp + 1 hours));
         bytes memory proof = vm.envBytes("SPONSOR_PROOF");
-        uint256 id = app.createPlan(recipient, externalEuint64.wrap(vm.envBytes32("CAP")), proof);
-        app.fund(id, externalEuint64.wrap(vm.envBytes32("AMOUNT")), proof);
+        uint256 id = app.createAndFund(
+            recipient, externalEuint64.wrap(vm.envBytes32("CAP")), externalEuint64.wrap(vm.envBytes32("AMOUNT")), proof
+        );
         vm.stopBroadcast();
 
         vm.startBroadcast(recipient);

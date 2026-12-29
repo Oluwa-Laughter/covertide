@@ -45,7 +45,7 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
 
     event PlanCreated(uint256 indexed planId, address indexed sponsor, address indexed recipient);
     event PlanAccepted(uint256 indexed planId);
-    event Funded(uint256 indexed planId);
+    event Funded(uint256 indexed planId, address indexed from);
     event FloorChanged(uint256 indexed planId);
     event CapChanged(uint256 indexed planId);
     event Checked(uint256 indexed planId);
@@ -75,36 +75,33 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         external
         returns (uint256 planId)
     {
-        if (recipient == address(0) || recipient == msg.sender) revert InvalidAddress();
-        planId = ++planCount;
-        Plan storage p = _plans[planId];
-        p.sponsor = msg.sender;
-        p.recipient = recipient;
-        p.status = Status.Invited;
-
-        euint64 cap = FHE.fromExternal(encCap, proof);
-        FHE.allowThis(cap);
-        FHE.allow(cap, msg.sender);
-        p.cap = cap;
-        p.nextCap = cap;
-        p.room = cap;
-        p.pot = _zero();
-        emit PlanCreated(planId, msg.sender, recipient);
+        planId = _create(recipient, encCap, proof);
     }
 
-    /// @notice Add money to the pot. The sponsor must first call `token.setOperator(address(this), until)`.
-    /// @dev ERC-7984 moves zero when the sponsor is short, so only the amount actually moved is credited.
-    function fund(uint256 planId, externalEuint64 encAmount, bytes calldata proof) external nonReentrant {
-        Plan storage p = _plans[planId];
-        if (msg.sender != p.sponsor) revert NotSponsor();
-        if (p.status != Status.Invited && p.status != Status.Active) revert WrongStatus();
+    /// @notice Invite `recipient` and add the first money. Both amounts share one proof, so the sponsor encrypts once.
+    ///         The sponsor must first call `token.setOperator(address(this), until)`.
+    function createAndFund(address recipient, externalEuint64 encCap, externalEuint64 encAmount, bytes calldata proof)
+        external
+        nonReentrant
+        returns (uint256 planId)
+    {
+        planId = _create(recipient, encCap, proof);
+        _fund(planId, encAmount, proof);
+    }
 
-        euint64 amount = FHE.fromExternal(encAmount, proof);
-        FHE.allowTransient(amount, address(token));
-        euint64 moved = token.confidentialTransferFrom(msg.sender, address(this), amount);
-        p.pot = FHE.add(p.pot, moved);
-        FHE.allowThis(p.pot);
-        emit Funded(planId);
+    /// @notice Add your own money to a pot. Anyone may, but only the sponsor ever gets the pot back.
+    ///         The caller must first call `token.setOperator(address(this), until)`.
+    /// @dev A contract that already holds an encrypted amount passes `FHE.toExternal(amount)` with an empty proof.
+    /// @return moved What was really added. ERC-7984 moves zero when the caller is short.
+    function fund(uint256 planId, externalEuint64 encAmount, bytes calldata proof)
+        external
+        nonReentrant
+        returns (euint64 moved)
+    {
+        Status status = _plans[planId].status;
+        if (status != Status.Invited && status != Status.Active) revert WrongStatus();
+        moved = _fund(planId, encAmount, proof);
+        FHE.allowTransient(moved, msg.sender);
     }
 
     /// @notice Change the cap from the next period onwards.
@@ -234,6 +231,35 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
     }
 
     // --------------------------------------------------------------- internal
+
+    function _create(address recipient, externalEuint64 encCap, bytes calldata proof) private returns (uint256 planId) {
+        if (recipient == address(0) || recipient == msg.sender) revert InvalidAddress();
+        planId = ++planCount;
+        Plan storage p = _plans[planId];
+        p.sponsor = msg.sender;
+        p.recipient = recipient;
+        p.status = Status.Invited;
+
+        euint64 cap = FHE.fromExternal(encCap, proof);
+        FHE.allowThis(cap);
+        FHE.allow(cap, msg.sender);
+        p.cap = cap;
+        p.nextCap = cap;
+        p.room = cap;
+        p.pot = _zero();
+        emit PlanCreated(planId, msg.sender, recipient);
+    }
+
+    /// @dev Only ever pulls from `msg.sender`, and credits the amount that really moved.
+    function _fund(uint256 planId, externalEuint64 encAmount, bytes calldata proof) private returns (euint64 moved) {
+        euint64 amount = FHE.fromExternal(encAmount, proof);
+        FHE.allowTransient(amount, address(token));
+        moved = token.confidentialTransferFrom(msg.sender, address(this), amount);
+        Plan storage p = _plans[planId];
+        p.pot = FHE.add(p.pot, moved);
+        FHE.allowThis(p.pot);
+        emit Funded(planId, msg.sender);
+    }
 
     function _check(uint256 planId, Plan storage p) private {
         // Stay on the fixed schedule. Missed checks are skipped, not repeated.

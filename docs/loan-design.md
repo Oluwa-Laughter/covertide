@@ -1,8 +1,10 @@
 # Borrowing design
 
-Designed, not built. Ships with the refill app as one product.
+Built in `contracts/src/CoverLoans.sol` with 27 local tests. Not deployed, not audited. Ships with the refill app as one
+product.
 
-A sponsor locks BNB, borrows a hidden amount of cUSDC, repays, and gets the BNB back.
+A sponsor locks BNB, borrows a hidden amount of cUSDC, repays, and gets the BNB back. The money can
+go straight into a pot they sponsor, or to their wallet.
 
 ## Rules
 
@@ -10,22 +12,31 @@ A sponsor locks BNB, borrows a hidden amount of cUSDC, repays, and gets the BNB 
 - **Amount:** encrypted. Asking for more than the limit lends zero.
 - **Debt:** the amount the pool actually sent, plus a fixed 2% fee.
 - **Term:** 30 days. No price liquidation. Testnet may use a shorter, labelled term.
-- **Repay:** encrypted, in parts if wanted. Debt drops by the amount actually received.
+- **Repay:** encrypted, in parts if wanted. Never takes more than the debt. Debt drops by the
+  amount actually received.
 
-## Settling
+## Getting the BNB back
 
-1. Anyone asks to settle. The contract stores one encrypted bit, "is the debt zero?", and makes it publicly decryptable.
-2. The proof is checked with `FHE.checkSignatures` against that stored handle, once.
-3. Zero debt: the BNB goes back to the borrower.
-4. Not zero and past the deadline: the debt amount is revealed, the pool takes that much BNB plus 5%, and **the rest goes
-   back to the borrower**. Not zero before the deadline: nothing happens.
+1. Every repayment also asks one question, "is the debt zero?", and makes only that yes or no public.
+2. If the answer is yes, anyone can submit it with its proof to `release`, and the BNB goes to the borrower.
+3. The debt has a new handle after each repayment, so an old answer no longer matches the stored question.
+4. A loan that lent nothing (over the limit, or an empty pool) can be asked and released straight away.
 
-Revealing the debt on default is the price of returning the surplus. The app must say so before the borrower confirms.
+## When a loan is late
 
-## Risks to resolve before building
+1. After the deadline the borrower can still repay until somebody calls `askOverdue`. That stops repayments and reveals
+   the remaining debt.
+2. `settleOverdue` checks the amount against its proof. The lender gets the debt plus 5% in BNB at the price of that
+   moment, and **the rest goes back to the borrower**. If the debt was zero, the borrower gets everything.
 
-- The pool loses money if BNB falls by more than about 60% during a loan.
-- The BNB price needs a live oracle on BSC testnet. Check the feed address on-chain, and reject stale or zero prices.
-- A repayment between asking and settling must invalidate the old bit.
-- Who supplies the pool. On testnet, we do, and the app says so.
-- Borrowing and funding from one address links them publicly.
+Revealing the debt is the price of returning the surplus. The app must say so before the borrower confirms.
+
+If a wallet refuses BNB, the amount waits in the contract for its owner to `claim`, so nobody can block a settlement.
+
+## Known risks
+
+- The lender loses money if BNB falls by more than about 59% during a loan. There is no price liquidation.
+- If the price feed stops for good, an overdue loan with debt cannot settle. A loan with no debt still can. There is no
+  admin to replace the feed, by choice.
+- Whoever calls `settleOverdue` picks the moment, and so the price.
+- Borrowing and funding from one address links them publicly, and borrowing into a pot names the pot.

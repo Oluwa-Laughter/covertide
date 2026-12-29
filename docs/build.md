@@ -8,8 +8,8 @@ sets a private floor, and checks refill them quietly when they run low. The spon
 
 | Part | What it does | State |
 | --- | --- | --- |
-| `CoverPlans` | Pots, floors, caps, refills, payments, statements | Written, 24 local tests. Not deployed |
-| `CoverLoans` | Lock BNB, borrow cUSDC, repay, settle | Designed in `loan-design.md` |
+| `CoverPlans` | Pots, floors, caps, refills, payments, statements | Written, 28 local tests. Not deployed |
+| `CoverLoans` | Lock BNB, borrow cUSDC, repay, settle | Written, 27 local tests. Not deployed |
 | Landing page | Explains the product with the tide scene | Built, not hosted |
 | Recipient app | Share a link, accept, set a floor, see money left, pay | Not started |
 | Sponsor app | Create a plan, add money, see the period total, change the cap, close | Not started |

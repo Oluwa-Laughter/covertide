@@ -4,6 +4,7 @@ pragma solidity ^0.8.27;
 import {Vm} from "forge-std/Vm.sol";
 import {console} from "forge-std/console.sol";
 import {TestFhevm} from "@fhevm/forge/TestFhevm.sol";
+import {EncryptedInput} from "@fhevm/forge/LibEncryptedInput.sol";
 import {FhevmHCUMeter} from "@fhevm/forge/IFhevm.sol";
 import {FHE} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
@@ -239,6 +240,55 @@ contract CoverPlansTest is TestFhevm {
         assertEq(_bal(mum.addr), 1_000 * USD);
     }
 
+    function test_createAndFundWithOneProof() public {
+        EncryptedInput memory e = encryptValues(tvUint64(100 * USD), tvUint64(60 * USD), address(app), mum.addr);
+        vm.prank(mum.addr);
+        id = app.createAndFund(ada.addr, e.externalEuint64At(0), e.externalEuint64At(1), e.inputProof());
+        assertEq(_pot(), 60 * USD);
+        assertEq(_bal(mum.addr), 940 * USD);
+        (,,, euint64 cap,,,) = app.handles(id);
+        assertEq(decrypt(cap, address(app), mum.key), 100 * USD);
+    }
+
+    function test_anyoneCanAddMoneyButOnlyTheSponsorGetsItBack() public {
+        _plan(100 * USD, 50 * USD, 20 * USD);
+        Account memory uncle = makeAccount("uncle");
+        token.mint(uncle.addr, 30 * USD);
+        (externalEuint64 a, bytes memory p) = encryptUint64(30 * USD, address(app), uncle.addr);
+        vm.startPrank(uncle.addr);
+        token.setOperator(address(app), uint48(block.timestamp));
+        app.fund(id, a, p);
+        vm.expectRevert(CoverPlans.NotParticipant.selector);
+        app.close(id);
+        vm.stopPrank();
+        assertEq(_pot(), 80 * USD);
+        (euint64 pot,,,,,,) = app.handles(id);
+        assertFalse(perms.can(pot, uncle.addr));
+        vm.prank(mum.addr);
+        app.close(id);
+        assertEq(_bal(mum.addr), 1_030 * USD);
+        assertEq(_bal(uncle.addr), 0);
+    }
+
+    function test_cannotFundWithAValueYouCannotRead() public {
+        _plan(100 * USD, 50 * USD, 20 * USD);
+        app.check(id);
+        (, euint64 pocket,,,,,) = app.handles(id); // public on chain, but only Ada may use it
+        vm.expectRevert();
+        vm.prank(mum.addr); // approved the app and has money, so only the access check can stop her
+        app.fund(id, externalEuint64.wrap(euint64.unwrap(pocket)), "");
+    }
+
+    function test_fundNeverPullsFromSomeoneElse() public {
+        _plan(100 * USD, 0, 20 * USD); // mum has approved the app
+        Account memory eve = makeAccount("eve");
+        (externalEuint64 a, bytes memory p) = encryptUint64(30 * USD, address(app), eve.addr);
+        vm.expectRevert(); // eve has not approved the app, and mum's approval is not hers to use
+        vm.prank(eve.addr);
+        app.fund(id, a, p);
+        assertEq(_bal(mum.addr), 1_000 * USD);
+    }
+
     // schedule
     function test_oneCheckPerInterval() public {
         _plan(100 * USD, 200 * USD, 20 * USD);
@@ -310,8 +360,6 @@ contract CoverPlansTest is TestFhevm {
         address eve = address(0xE7E);
         (externalEuint64 a, bytes memory p) = encryptUint64(USD, address(app), eve);
         vm.startPrank(eve);
-        vm.expectRevert(CoverPlans.NotSponsor.selector);
-        app.fund(id, a, p);
         vm.expectRevert(CoverPlans.NotSponsor.selector);
         app.setNextCap(id, a, p);
         vm.expectRevert(CoverPlans.NotRecipient.selector);
