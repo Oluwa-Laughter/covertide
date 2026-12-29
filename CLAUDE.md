@@ -1,18 +1,18 @@
 # Covertide
 
-Private family support on BNB Chain, built with Zama FHE for the BNB Privacy Hackathon (Zama track).
-A sponsor funds a pot, the recipient sets a hidden floor, and scheduled checks refill them without showing whether a
+Private borrowing and family support on BNB Chain, built with Zama FHE for the BNB Privacy Hackathon (Zama track).
+A sponsor funds a pot with their own cUSDC or by borrowing against BNB, the recipient sets a hidden floor, and scheduled checks refill them without showing whether a
 refill happened.
 
 Read before working: `docs/decisions.md` always, `docs/design.md` for UI, `docs/loan-design.md` for borrowing,
-`docs/roadmap.md` for what is next. Decisions are settled. If one looks wrong, say so and stop. Do not work around it.
+`docs/build.md` for the parts of the product. Decisions are settled. If one looks wrong, say so and stop. Do not work around it.
 
 ## Skills
 
 - Any FHE Solidity or client code: `zama-protocol` first, then `zama-solidity` or `zama-typescript`
 - Landing page: `awwwards`, the `gsap-*` skills. App motion: `emil-design-eng`, `choreograph`, `gestures`
 - React: `react-best-practices`. UI review: `web-design-guidelines`, `jury`. Browser tests: `webapp-testing`
-- Before anyone else uses a deployment: `solidity-auditor`, `x-ray`. Milestones: `ethglobal-judge`
+- Before anyone else uses a deployment: `solidity-auditor`, `x-ray`. Before submitting: `ethglobal-judge`
 
 `docs/design.md` wins over any skill's taste.
 
@@ -25,7 +25,7 @@ Read before working: `docs/decisions.md` always, `docs/design.md` for UI, `docs/
 
 ## Rules
 
-1. Follow `docs/roadmap.md` in order. Do not start borrowing before the Jan 4 decision.
+1. This is a real product, not a demo. Refills and borrowing both ship. Work only on the task you are given.
 2. Never fake a result. No mock balances, simulated transactions or timers that pretend to be confirmations. If
    something is not built, the UI does not show it.
 3. Contract changes need tests, including who can decrypt each stored handle and that handles are distinct.
@@ -34,7 +34,7 @@ Read before working: `docs/decisions.md` always, `docs/design.md` for UI, `docs/
 6. No new dependency, service or database without asking.
 7. Never commit keys or `.env`. Never ask for a private key.
 8. Say "tested on testnet" or "not audited". Never "secure", "anonymous" or "audited".
-9. Keep `README.md` status and `docs/roadmap.md` true in the same commit as the work.
+9. Keep `README.md` status and `docs/build.md` true in the same commit as the work.
 10. Small commits with plain messages, straight to `main`. No AI attribution or co-author lines.
 
 ## Done means

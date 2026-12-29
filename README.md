@@ -1,6 +1,7 @@
 <p align="center"><img src="brand/banner.svg" alt="Covertide. Keep your people covered." width="100%"></p>
 
-Covertide lets someone support family with confidential stablecoins on BNB Chain. A sponsor funds a pot, the recipient
+Covertide lets someone support family with confidential stablecoins on BNB Chain, using their own cUSDC or borrowing it
+against BNB. A sponsor funds a pot, the recipient
 sets a private floor, and a scheduled check refills the recipient when they run low. On-chain, a check that refills and
 a check that does nothing look the same.
 
@@ -10,7 +11,7 @@ a check that does nothing look the same.
 | --- | --- |
 | Refill contract, `CoverPlans` | Written, 24 local tests passing. Not deployed, not audited |
 | Landing page | Built. Runs locally, not hosted yet |
-| Wallet flows: accept, fund, pay | Next |
+| Recipient and sponsor app | Not started |
 | Refill bot | Not started |
 | Borrowing cUSDC against BNB | [Designed](docs/loan-design.md), not started |
 
@@ -43,4 +44,4 @@ Needs Node 22, pnpm 10 and Foundry 1.5.1.
 
 ## Docs
 
-[Decisions](docs/decisions.md) · [Design](docs/design.md) · [Borrowing design](docs/loan-design.md) · [Roadmap](docs/roadmap.md)
+[Decisions](docs/decisions.md) · [Design](docs/design.md) · [Borrowing design](docs/loan-design.md) · [What we are building](docs/build.md)

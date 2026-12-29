@@ -6,19 +6,21 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 
 - **Track:** Zama, Confidential Onchain Finance. One track only.
 - **Network:** BSC testnet (chain 97), test tokens only. No mainnet or real-money claims.
-- **Must ship:** create a plan, add money, accept, set a floor, automatic refill, pay, monthly statement, close, the
-  proof page, the landing page.
-- **Ships if the refill app works end to end by Jan 4:** borrowing cUSDC against BNB.
+- **Ships, all of it:** refills and borrowing cUSDC against BNB, as one product. The parts are in `build.md`.
 - **Not in this version:** naira cash-out, native mobile app, several sponsors per plan, wallet recovery, AI features,
   borrowing BNB against cUSDC.
 
 ## Architecture
 
 - **Monorepo:** pnpm workspaces. `contracts`, `packages/shared`, then `apps/web` and `apps/keeper`.
-- **Contracts:** `CoverPlans` and, later, a separate `CoverLoans`. They never call each other, so a loan bug cannot
+- **Contracts:** `CoverPlans` and a separate `CoverLoans`. They never call each other, so a loan bug cannot
   reach family pots. Borrowed cUSDC goes to the sponsor's wallet, and the sponsor funds the plan from there.
 - **No proxy, owner, pause or fee.** A bug means a new deployment and a clear notice in the app.
 - **No database and no accounts.** The chain is the state. A table linking families to wallets would be a privacy risk.
+- **Encryption wait:** measured on 29 Dec. The first encryption downloads about 4.6 MB and took 24 to 175 s on a laptop,
+  the next ones 7 to 28 s. The app starts that download when the page opens, shows real progress and offers a retry.
+- **Cross-origin isolation** on the app pages roughly thirds the proof time. It can break wallets that open in a popup,
+  so test each wallet we list before turning it on.
 - **App:** Next.js App Router, TypeScript, Tailwind, shadcn/ui, wagmi, viem, `@zama-fhe/react-sdk`. Encryption and
   decryption happen only in the browser.
 - **Live-run script:** `packages/live-run` drives the deployed contract with `@zama-fhe/sdk` 3.10.0 and viem 2.58.16,
@@ -43,7 +45,7 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - The keeper key holds a little test BNB for gas and has no rights in the contract.
 - Private keys never enter the repo. Deploy with `cast wallet import`.
 - Run `solidity-auditor` and `x-ray` before anyone outside the team uses a deployment. The first testnet deployment is
-  an exception, agreed on 29 Dec: test tokens only, no other users, cheap to replace. They are not an audit, so never say
+  an exception: test tokens only, no other users, cheap to replace. They are not an audit, so never say
   audited.
 
 ## Product and UX

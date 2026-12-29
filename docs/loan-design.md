@@ -1,6 +1,6 @@
 # Borrowing design
 
-Proposed, not built. Starts only after the refill app works end to end.
+Designed, not built. Ships with the refill app as one product.
 
 A sponsor locks BNB, borrows a hidden amount of cUSDC, repays, and gets the BNB back.
 
