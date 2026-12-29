@@ -14,7 +14,9 @@ into the deep, where the private part is explained. The app itself is light.
 ## Logo
 
 A C that is also a breaking wave, curling over a small light. Cover, tide and the person being protected.
-Files are in `brand/`. Clear space is the width of the light. Smallest size is 16px. Never recolour, outline or tilt it.
+Files are in `brand/`. Clear space is the width of the light. Smallest size is 16px. Never recolour, outline or
+tilt it. The dark logo disappears on dark backgrounds, so use `*-on-dark.svg` there, and `banner.svg` or `social.png`
+anywhere we do not control the background, such as GitHub and X.
 
 ## Colour
 
@@ -26,6 +28,7 @@ Files are in `brand/`. Clear space is the width of the light. Smallest size is 1
 | Lamp | `#FFC34D` | The person, the light, one highlight per screen. Never text on light |
 | Slate | `#46626A` | Secondary text on light |
 | Mist | `#A9C4C2` | Secondary text on dark |
+| Shallow | `#8CC9BC` | The far layer of water. Never text |
 | Ember | `#B3372B` | Errors and money at risk |
 
 All text pairs here pass 4.5:1 contrast.

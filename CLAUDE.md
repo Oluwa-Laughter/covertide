@@ -18,13 +18,14 @@ Read before working: `docs/decisions.md` always, `docs/design.md` for UI, `docs/
 
 ## Commands
 
+- `pnpm dev` for the web app
 - `pnpm install`, then `cd contracts && forge soldeer install`
 - `pnpm test:contracts` and `pnpm fmt`
 - `pnpm abi` after every contract change
 
 ## Rules
 
-1. Follow `docs/roadmap.md` in order. Do not start borrowing before the Jan 6 decision.
+1. Follow `docs/roadmap.md` in order. Do not start borrowing before the Jan 4 decision.
 2. Never fake a result. No mock balances, simulated transactions or timers that pretend to be confirmations. If
    something is not built, the UI does not show it.
 3. Contract changes need tests, including who can decrypt each stored handle and that handles are distinct.
@@ -33,8 +34,15 @@ Read before working: `docs/decisions.md` always, `docs/design.md` for UI, `docs/
 6. No new dependency, service or database without asking.
 7. Never commit keys or `.env`. Never ask for a private key.
 8. Say "tested on testnet" or "not audited". Never "secure", "anonymous" or "audited".
-9. Small commits with plain messages, straight to `main`. No AI attribution or co-author lines.
+9. Keep `README.md` status and `docs/roadmap.md` true in the same commit as the work.
+10. Small commits with plain messages, straight to `main`. No AI attribution or co-author lines.
 
 ## Done means
 
 Works on BSC testnet with a real wallet, on a phone-sized screen, with the failure case handled and the tests green.
+
+## How we work
+
+Plans and decisions are made outside this session, then given to you as a task. Pull first. Do that task, prove it with
+real output, commit, push and stop. Report what you ran, the transaction links and anything that surprised you. Do not
+start the next task or widen the current one.

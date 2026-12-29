@@ -8,7 +8,7 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **Network:** BSC testnet (chain 97), test tokens only. No mainnet or real-money claims.
 - **Must ship:** create a plan, add money, accept, set a floor, automatic refill, pay, monthly statement, close, the
   proof page, the landing page.
-- **Ships if the refill app works end to end by Jan 6:** borrowing cUSDC against BNB.
+- **Ships if the refill app works end to end by Jan 4:** borrowing cUSDC against BNB.
 - **Not in this version:** naira cash-out, native mobile app, several sponsors per plan, wallet recovery, AI features,
   borrowing BNB against cUSDC.
 

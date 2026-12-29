@@ -1,13 +1,17 @@
-<p><img src="brand/logo.svg" alt="Covertide" height="48"></p>
-
-**Borrow privately, keep your people covered.**
+<p align="center"><img src="brand/banner.svg" alt="Covertide. Keep your people covered." width="100%"></p>
 
 Covertide lets someone support family with confidential stablecoins on BNB Chain. A sponsor funds a pot, the recipient
 sets a private floor, and a scheduled check refills the recipient when they run low. On-chain, a check that refills and
 a check that does nothing look the same.
 
-**Status:** the refill contract is written and passes local tests. It is not deployed and not audited. The app, the
-refill bot and borrowing are not built yet.
+## Status
+
+| Part | State |
+| --- | --- |
+| Refill contract, `CoverPlans` | Written, 24 local tests passing. Not deployed, not audited |
+| Web app | In progress. The landing page comes first, wallet flows next |
+| Refill bot | Not started |
+| Borrowing cUSDC against BNB | [Designed](docs/loan-design.md), not started |
 
 ## Who can see what
 
@@ -23,6 +27,11 @@ refill bot and borrowing are not built yet.
 
 Closing a plan early returns the pot, so the sponsor learns what was refilled since the last statement. Wrapping and
 unwrapping the token are public amounts. Decryption relies on Zama's coprocessors and key management network.
+
+## Run the web app
+
+    pnpm install
+    pnpm dev
 
 ## Run the contract tests
 

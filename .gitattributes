@@ -1,0 +1,4 @@
+# Third-party agent skills, not our code
+.agents/** linguist-vendored
+.claude/skills/** linguist-vendored
+packages/shared/src/abi.ts linguist-generated

@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(~/.foundry/keystores/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(cast wallet private-key *)",
+      "Bash(cast wallet decrypt-keystore *)",
+      "Bash(sudo *)"
+    ]
+  }
+}
