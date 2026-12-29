@@ -1,0 +1,21 @@
+name: contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.5.1 }
+      - run: pnpm install --frozen-lockfile
+      - run: forge soldeer install
+        working-directory: contracts
+      - run: forge fmt --check
+        working-directory: contracts
+      - run: forge test
+        working-directory: contracts

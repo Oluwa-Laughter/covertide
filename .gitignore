@@ -1,0 +1,11 @@
+node_modules/
+contracts/dependencies/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+.next/
+.vercel/
+.env
+.env.*
+!.env.example
+.DS_Store

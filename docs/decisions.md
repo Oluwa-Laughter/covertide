@@ -1,0 +1,54 @@
+# Decisions
+
+Taken 29 Dec 2026. Change one only by editing this file with the reason.
+
+## Track and scope
+
+- **Track:** Zama, Confidential Onchain Finance. One track only.
+- **Network:** BSC testnet (chain 97), test tokens only. No mainnet or real-money claims.
+- **Must ship:** create a plan, add money, accept, set a floor, automatic refill, pay, monthly statement, close, the
+  proof page, the landing page.
+- **Ships if the refill app works end to end by Jan 6:** borrowing cUSDC against BNB.
+- **Not in this version:** naira cash-out, native mobile app, several sponsors per plan, wallet recovery, AI features,
+  borrowing BNB against cUSDC.
+
+## Architecture
+
+- **Monorepo:** pnpm workspaces. `contracts`, `packages/shared`, then `apps/web` and `apps/keeper`.
+- **Contracts:** `CoverPlans` and, later, a separate `CoverLoans`. They never call each other, so a loan bug cannot
+  reach family pots. Borrowed cUSDC goes to the sponsor's wallet, and the sponsor funds the plan from there.
+- **No proxy, owner, pause or fee.** A bug means a new deployment and a clear notice in the app.
+- **No database and no accounts.** The chain is the state. A table linking families to wallets would be a privacy risk.
+- **App:** Next.js App Router, TypeScript, Tailwind, shadcn/ui, wagmi, viem, `@zama-fhe/react-sdk`. Encryption and
+  decryption happen only in the browser.
+- **Keeper:** one TypeScript script on a schedule. It reads public plan data and calls `checkMany`, ten plans at a time.
+  Anyone can also press "Check now", so the app does not depend on our bot.
+- **Timing on testnet:** a check every 10 minutes and a one-day period, so people can see it work. The app says so. The
+  product setting is one check a day and a 30-day period.
+
+## Security
+
+- Credit only the amount a token transfer returns. ERC-7984 moves zero when a balance is short.
+- Never revert, branch or emit on an encrypted outcome.
+- Two values computed the same way in one transaction share a handle and its permissions. Every new stored handle needs
+  a test that it is distinct from the others.
+- `nonReentrant` on every function that calls the token.
+- **Operator approval:** funding needs the sponsor to make the contract an operator on their cUSDC, which has no amount
+  limit. The contract only ever pulls from `msg.sender`. The app asks for a one-hour expiry, not a long one.
+- **Decryption permits:** ask on a click, name only our contracts, keep them short-lived. Never decrypt on page load.
+- **Decrypted values** stay in memory. Never in logs, URLs, analytics, error reports or local storage.
+- **No third-party analytics or session replay** in the app.
+- The keeper key holds a little test BNB for gas and has no rights in the contract.
+- Private keys never enter the repo. Deploy with `cast wallet import`.
+- Run `solidity-auditor` and `x-ray` before each deployment that matters. They are not an audit, so never say audited.
+
+## Product and UX
+
+- **Invites start with the recipient.** They open the app, connect and share a link that carries their address. The
+  sponsor opens it and creates the plan. The contract needs that address, and this avoids typing one by hand.
+- **Phone first,** because families will open links from WhatsApp.
+- **Plain words:** floor, money left, pot, refill. Never handle, ciphertext, ACL or FHE in the main flow.
+- **Every amount says who can see it.**
+- **A payment that moved nothing is shown as failed,** by decrypting the amount in the `Paid` event.
+- **Gas:** apply for sponsored gas. Until then, a small test-BNB drip for new users.
+- **Honesty:** the app shows a testnet label, and lists what stays public.
