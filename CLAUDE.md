@@ -12,7 +12,7 @@ Read before working: `docs/decisions.md` always, `docs/design.md` for UI, `docs/
 - Any FHE Solidity or client code: `zama-protocol` first, then `zama-solidity` or `zama-typescript`
 - Landing page: `awwwards`, the `gsap-*` skills. App motion: `emil-design-eng`, `choreograph`, `gestures`
 - React: `react-best-practices`. UI review: `web-design-guidelines`, `jury`. Browser tests: `webapp-testing`
-- Before a deployment: `solidity-auditor`, `x-ray`. Milestones: `ethglobal-judge`
+- Before anyone else uses a deployment: `solidity-auditor`, `x-ray`. Milestones: `ethglobal-judge`
 
 `docs/design.md` wins over any skill's taste.
 

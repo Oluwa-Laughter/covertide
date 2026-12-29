@@ -21,6 +21,8 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **No database and no accounts.** The chain is the state. A table linking families to wallets would be a privacy risk.
 - **App:** Next.js App Router, TypeScript, Tailwind, shadcn/ui, wagmi, viem, `@zama-fhe/react-sdk`. Encryption and
   decryption happen only in the browser.
+- **Live-run script:** `packages/live-run` drives the deployed contract with `@zama-fhe/sdk` 3.10.0 and viem 2.58.16,
+  pinned exactly. It is a private package and never ships in the app.
 - **Keeper:** one TypeScript script on a schedule. It reads public plan data and calls `checkMany`, ten plans at a time.
   Anyone can also press "Check now", so the app does not depend on our bot.
 - **Timing on testnet:** a check every 10 minutes and a one-day period, so people can see it work. The app says so. The
@@ -40,7 +42,9 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **No third-party analytics or session replay** in the app.
 - The keeper key holds a little test BNB for gas and has no rights in the contract.
 - Private keys never enter the repo. Deploy with `cast wallet import`.
-- Run `solidity-auditor` and `x-ray` before each deployment that matters. They are not an audit, so never say audited.
+- Run `solidity-auditor` and `x-ray` before anyone outside the team uses a deployment. The first testnet deployment is
+  an exception, agreed on 29 Dec: test tokens only, no other users, cheap to replace. They are not an audit, so never say
+  audited.
 
 ## Product and UX
 
