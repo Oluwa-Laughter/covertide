@@ -15,6 +15,7 @@ interface IWrapper {
     function underlying() external view returns (address);
     function wrap(address to, uint256 amount) external;
     function setOperator(address operator, uint48 until) external;
+    function isOperator(address holder, address spender) external view returns (bool);
 }
 
 /// @notice One real plan on BSC testnet: get test cUSDC, create, fund, accept, check. Started by `live-run.mjs`, which
