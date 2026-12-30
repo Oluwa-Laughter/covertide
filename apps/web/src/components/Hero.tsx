@@ -2,6 +2,7 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import Link from "next/link";
 import { useRef } from "react";
 import { Logo, Mark } from "./Logo";
 import { Water } from "./Water";
@@ -45,9 +46,9 @@ export function Hero() {
     <header ref={root} className="relative flex min-h-svh flex-col overflow-hidden">
       <nav className="wrap relative z-10 flex items-center justify-between py-6" aria-label="Main">
         <a href="#top" aria-label="Covertide home"><Logo /></a>
-        <a href={REPO} className="rounded-full px-1 py-2 font-semibold underline decoration-shallow decoration-2 underline-offset-4 hover:decoration-deep">
-          Read the code
-        </a>
+        <Link href="/app" className="inline-flex min-h-11 items-center rounded-full border-2 border-deep px-5 font-semibold transition-colors duration-200 hover:bg-deep hover:text-foam">
+          Open the app
+        </Link>
       </nav>
 
       <div id="top" className="wrap relative z-10 grow pt-[clamp(1.5rem,5svh,4rem)] pb-[42svh] sm:pt-[3svh] sm:pb-[24svh]">

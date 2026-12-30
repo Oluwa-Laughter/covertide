@@ -40,7 +40,7 @@ Gabarito for headings and amounts, Figtree for everything else. Both are open fo
 ## Motion
 
 - **Landing:** GSAP with ScrollTrigger, plus Lenis. One signature scene, done properly.
-- **App:** Motion, 150 to 250 ms. Movement must explain a change: refill, hide, reveal, sent.
+- **App:** Motion, 150 to 250 ms, except the tide, which takes about a second to rise or fall with a balance. Movement must explain a change: refill, hide, reveal, sent.
 - Animate transform and opacity. Pause anything off screen. Target 60 fps on a mid-range Android phone.
 - `prefers-reduced-motion` gets a still version that tells the same story.
 - Never animate in a way that suggests a refill on a public view.

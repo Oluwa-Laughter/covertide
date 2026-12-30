@@ -11,12 +11,12 @@ sets a private floor, and checks refill them quietly when they run low. The spon
 | `CoverPlans` | Pots, floors, caps, refills, payments, statements | Tested on testnet, 28 local tests |
 | `CoverLoans` | Lock BNB, borrow cUSDC, repay, settle | Tested on testnet, 27 local tests |
 | Landing page | Explains the product with the tide scene | Built, not hosted |
-| Recipient app | Share a link, accept, set a floor, see money left, pay | Not started |
-| Sponsor app | Create a plan, add money, see the period total, change the cap, close | Not started |
+| Recipient app | Share a link, accept, set a floor, see money left, pay | Built, tested on a local chain. Not yet tested on testnet with a real wallet |
+| Sponsor app | Create a plan, add money, see the period total, change the cap, close | Built, tested on a local chain. Not yet tested on testnet with a real wallet |
 | Borrow app | Lock BNB, borrow into a pot, repay, get the BNB back | Not started |
 | Proof page | A refill and an empty check from the live chain, side by side | Not started |
 | Refill bot | Runs the checks on a schedule | Not started |
-| First-time help | Test cUSDC, gas, and what to do when something fails | Not started |
+| First-time help | Test cUSDC, gas, and what to do when something fails | Started: test cUSDC, a gas gift from the sponsor, retries |
 | Security and clean-up | Contract reviews, full test pass, privacy limits, docs | Last, before the video |
 
 Update the State column in the same commit that changes it.
@@ -47,6 +47,12 @@ Both sources are verified on Sourcify. Not audited.
 
 Each value was readable 13 to 27 seconds after its transaction was mined, on the first try. The script reads one value at a
 time, so the longer times include waiting for the ones before. The app has to show that wait.
+
+## Fix in the next deployment
+
+- `CoverPlans.pay` never calls `FHE.allowThis(amount)`, so the recipient cannot read the amount in `Paid`, although the
+  comment says so. No money or secret is at risk. The app compares the balance on either side of the payment instead.
+  Deploy again only after the security review, so everything it finds goes into one deployment.
 
 ## Shipping
 

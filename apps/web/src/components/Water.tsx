@@ -61,10 +61,14 @@ export function Water({ level, layers, lamp = false, className }: { level: { cur
       if (entry!.isIntersecting) frame = requestAnimationFrame(draw);
     });
     seen.observe(canvas);
+    // Without motion there are no frames, so redraw when the level changes.
+    const redraw = () => { if (still) draw(0); };
+    window.addEventListener("tide", redraw);
     return () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();
       seen.disconnect();
+      window.removeEventListener("tide", redraw);
     };
   }, [level, layers, lamp]);
 

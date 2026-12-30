@@ -11,7 +11,7 @@ a check that does nothing look the same.
 | --- | --- |
 | Refill contract, `CoverPlans` | [On BSC testnet](https://testnet.bscscan.com/address/0xd10A0fEc90775204AA9f0af7b99f89f6a6Eb97e5), tested there with real decryption. 28 local tests passing. Not audited |
 | Landing page | Built. Runs locally, not hosted yet |
-| Recipient and sponsor app | Not started |
+| Recipient and sponsor app | Built and tested on a local chain. Not yet tested on testnet with a real wallet |
 | Refill bot | Not started |
 | Loan contract, `CoverLoans` | [On BSC testnet](https://testnet.bscscan.com/address/0xB7A020081950c5a146006E2611D6EF0E6f7f1140), tested there with real decryption. 27 local tests passing. Not audited |
 | Borrow app | Not started |
@@ -44,6 +44,9 @@ unwrapping the token are public amounts. Decryption relies on Zama's coprocessor
 
     pnpm install
     pnpm dev
+
+To try it without test tokens, run `pnpm chain:local` in one terminal and `pnpm dev:local` in another. That uses the
+real contracts with Zama's test stack, where nothing is encrypted.
 
 ## Run the contract tests
 

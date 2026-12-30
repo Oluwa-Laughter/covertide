@@ -33,6 +33,12 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
   decryption happen only in the browser.
 - **Live-run script:** `packages/live-run` drives the deployed contract with `@zama-fhe/sdk` 3.10.0 and viem 2.58.16,
   pinned exactly. It is a private package and never ships in the app.
+- **Finding plans:** the app reads the newest 300 plans from the contract and keeps the ones for this wallet. Reading
+  events instead needs an indexer. Change this before the contract holds more plans than that.
+- **Invite links** carry the address after a `#`, which browsers never send to our server.
+- **Phone wallets:** the app works in a wallet's own browser. WalletConnect needs an outside account, so it is not in yet.
+- **Local testing:** `pnpm chain:local` and `pnpm dev:local` run the app on real contracts with Zama's cleartext test
+  stack. Nothing is encrypted there and the app says so. A production build cannot use it.
 - **Keeper:** one TypeScript script on a schedule. It reads public plan data and calls `checkMany`, ten plans at a time.
   Anyone can also press "Check now", so the app does not depend on our bot.
 - **Timing on testnet:** a check every 10 minutes and a one-day period, so people can see it work, and loans of
@@ -48,7 +54,8 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **Operator approval:** funding needs the sponsor to make the contract an operator on their cUSDC, which has no amount
   limit. The contract only ever pulls from `msg.sender`. The app asks for a one-hour expiry, not a long one.
 - **Decryption permits:** ask on a click, name only our contracts, keep them short-lived. Never decrypt on page load.
-- **Decrypted values** stay in memory. Never in logs, URLs, analytics, error reports or local storage.
+- **Decrypted values and reading permits** stay in memory. Never in logs, URLs, analytics, error reports or browser
+  storage. The SDK stores both by default, so the app gives it `MemoryStorage`. The cost is one signature per visit.
 - **No third-party analytics or session replay** in the app.
 - The keeper key holds a little test BNB for gas and has no rights in the contract.
 - Private keys never enter the repo. Deploy with `cast wallet import`.
@@ -63,6 +70,7 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **Phone first,** because families will open links from WhatsApp.
 - **Plain words:** floor, money left, pot, refill. Never handle, ciphertext, ACL or FHE in the main flow.
 - **Every amount says who can see it.**
-- **A payment that moved nothing is shown as failed,** by decrypting the amount in the `Paid` event.
+- **A payment that moved nothing is shown as failed,** by comparing the balance just before and just after it. Money added
+  to a pot is confirmed by decrypting the token's own transfer event.
 - **Gas:** apply for sponsored gas. Until then, a small test-BNB drip for new users.
 - **Honesty:** the app shows a testnet label, and lists what stays public.

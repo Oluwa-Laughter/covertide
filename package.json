@@ -4,6 +4,8 @@
   "packageManager": "pnpm@10.18.0",
   "scripts": {
     "dev": "pnpm --filter @covertide/web dev",
+    "dev:local": "pnpm --filter @covertide/web dev:local",
+    "chain:local": "contracts/local.sh",
     "build": "pnpm --filter @covertide/web build",
     "typecheck": "pnpm --filter @covertide/web typecheck",
     "test:contracts": "cd contracts && forge test",
