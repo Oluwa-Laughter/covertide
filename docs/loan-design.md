@@ -1,7 +1,7 @@
 # Borrowing design
 
-Built in `contracts/src/CoverLoans.sol` with 27 local tests. Not deployed, not audited. Ships with the refill app as one
-product.
+Built in `contracts/src/CoverLoans.sol` with 27 local tests. Tested on testnet, not audited. Ships with the refill
+app as one product.
 
 A sponsor locks BNB, borrows a hidden amount of cUSDC, repays, and gets the BNB back. The money can
 go straight into a pot they sponsor, or to their wallet.
