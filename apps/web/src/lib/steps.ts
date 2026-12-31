@@ -95,7 +95,7 @@ export const closeStep = (id: bigint): Step => ({
   run: async ({ send }) => void (await send({ ...plans, functionName: "close", args: [id] })),
 });
 
-export function paySteps(client: PublicClient, id: bigint, to: Address, amount: bigint): Step[] {
+export function paySteps(id: bigint, to: Address, amount: bigint): Step[] {
   let hidden: Hidden;
   let receipt: TransactionReceipt;
   return [
@@ -104,14 +104,8 @@ export function paySteps(client: PublicClient, id: bigint, to: Address, amount: 
     {
       label: "Check that it went through",
       run: async ({ read }) => {
-        // Compare the balance on either side of the payment. The deployed contract does not let the sender read the
-        // amount in its `Paid` event.
-        const pocketAt = async (blockNumber: bigint) => {
-          const [, pocket] = await client.readContract({ ...plans, functionName: "handles", args: [id], blockNumber });
-          return read(PLANS, pocket);
-        };
-        if ((await pocketAt(receipt.blockNumber)) >= (await pocketAt(receipt.blockNumber - 1n)))
-          throw new Plain("No money moved. You had less than that amount, so nothing was sent.");
+        const [paid] = parseEventLogs({ abi: coverPlansAbi, logs: receipt.logs, eventName: "Paid" });
+        if (!paid || (await read(PLANS, paid.args.amount)) === 0n) throw new Plain("No money moved. You had less than that amount, so nothing was sent.");
       },
     },
   ];

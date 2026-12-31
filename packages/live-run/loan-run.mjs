@@ -1,4 +1,4 @@
-// One real loan on BSC testnet: supply the pool, lock BNB, borrow into a pot, repay in two parts, get the BNB back.
+// One real loan on BSC testnet, from a pool the lender has already supplied: lock BNB, borrow into a pot, repay in two parts, get the BNB back.
 // It reads where the loan stands from the chain, so it can carry on with a loan that stopped half-way.
 //
 //   LOANS=0x... SPONSOR=0x... PLAN=1 node loan-run.mjs

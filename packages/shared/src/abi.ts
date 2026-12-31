@@ -345,6 +345,35 @@ export const coverPlansAbi = [
         "name": "periodEnd",
         "type": "uint64",
         "internalType": "uint64"
+      },
+      {
+        "name": "statementEnd",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "plansOf",
+    "inputs": [
+      {
+        "name": "who",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "sponsored",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "received",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
       }
     ],
     "stateMutability": "view"
@@ -723,6 +752,19 @@ export const coverLoansAbi = [
   },
   {
     "type": "function",
+    "name": "available",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "borrow",
     "inputs": [
       {
@@ -899,6 +941,25 @@ export const coverLoansAbi = [
   },
   {
     "type": "function",
+    "name": "loansOf",
+    "inputs": [
+      {
+        "name": "borrower",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "maxPriceAge",
     "inputs": [],
     "outputs": [
@@ -966,6 +1027,19 @@ export const coverLoansAbi = [
   },
   {
     "type": "function",
+    "name": "reserved",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "settleOverdue",
     "inputs": [
       {
@@ -982,6 +1056,32 @@ export const coverLoansAbi = [
         "name": "proof",
         "type": "bytes",
         "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "supplied",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "supply",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "outputs": [],
@@ -1015,19 +1115,21 @@ export const coverLoansAbi = [
   },
   {
     "type": "function",
-    "name": "withdrawIdle",
+    "name": "withdraw",
     "inputs": [
       {
-        "name": "encAmount",
-        "type": "bytes32",
-        "internalType": "externalEuint64"
-      },
-      {
-        "name": "proof",
-        "type": "bytes",
-        "internalType": "bytes"
+        "name": "amount",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "withdrawAll",
+    "inputs": [],
     "outputs": [],
     "stateMutability": "nonpayable"
   },
@@ -1201,6 +1303,32 @@ export const coverLoansAbi = [
     "anonymous": false
   },
   {
+    "type": "event",
+    "name": "Supplied",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Withdrawn",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
     "type": "error",
     "name": "BadPrice",
     "inputs": []
@@ -1213,6 +1341,11 @@ export const coverLoansAbi = [
   {
     "type": "error",
     "name": "InvalidKMSSignatures",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "LoansOpen",
     "inputs": []
   },
   {
@@ -1258,8 +1391,30 @@ export const coverLoansAbi = [
   },
   {
     "type": "error",
+    "name": "PoolTooSmall",
+    "inputs": [
+      {
+        "name": "available",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SafeERC20FailedOperation",
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
   },
   {
     "type": "error",

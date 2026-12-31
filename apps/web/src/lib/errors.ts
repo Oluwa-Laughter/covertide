@@ -24,7 +24,8 @@ export function explain(error: unknown): string {
   if (isRejection(error)) return "You closed the request in your wallet. Nothing was sent.";
   if (/insufficient funds|exceeds the balance of the account/i.test(text)) return "This wallet needs a little test BNB to pay the network fee.";
   if (/TooEarly/.test(text)) return "The next check isn't due yet.";
-  if (/BadPrice/.test(text)) return "The BNB price is out of date, so borrowing is paused. Try again later.";
+  if (/BadPrice/.test(text)) return "The BNB price is out of date, so this can't go ahead yet. Try again later.";
+  if (/PoolTooSmall/.test(text)) return "The lending pool doesn't have room for this right now. Lock less BNB, or try again later.";
   if (/NothingToBorrow/.test(text)) return "That is too little BNB to borrow against.";
   if (/NotDue/.test(text)) return "This loan isn't late yet.";
   if (/WrongStatus/.test(text)) return "This has changed since you opened it. Reload the page and look again.";

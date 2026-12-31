@@ -42,7 +42,7 @@ export default function Borrow() {
   return (
     <section className="mx-auto max-w-xl">
       <h1 className="text-[clamp(2.6rem,8vw,4.6rem)]">Borrow without selling your BNB.</h1>
-      <p className="mt-5 text-lg text-slate">Lock some BNB and borrow private dollars against it. People can see the BNB. They can&rsquo;t see how much you borrowed, though the lender can work it out from what is left in the pool.</p>
+      <p className="mt-5 text-lg text-slate">Lock some BNB and borrow private dollars against it. People can see the BNB. They can&rsquo;t see how much you borrowed.</p>
       <form className="mt-9 grid gap-8" onSubmit={(e) => { e.preventDefault(); if (state.ok) job.start(borrowSteps(client, () => chosen, state.lock!, state.amount!, setLoan)); }}>
         <BorrowFields text={text} onText={setText} state={state} />
         <fieldset>

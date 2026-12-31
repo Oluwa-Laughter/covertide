@@ -6,7 +6,7 @@ import type { Hex } from "viem";
 import { usePublicClient } from "wagmi";
 import { PLANS } from "@/lib/chain";
 import { explain } from "@/lib/errors";
-import { dollars, every, parseDollars, short, until } from "@/lib/format";
+import { day, dollars, every, parseDollars, short, until } from "@/lib/format";
 import { useBalance, useNow, useReveal, useSettings, type Plan } from "@/lib/plans";
 import { useRun } from "@/lib/run";
 import { capSteps, fundSteps } from "@/lib/steps";
@@ -82,12 +82,12 @@ export function Sponsor({ plan, hidden }: { plan: Plan; hidden: Hidden }) {
       )}
       {!invited && (
         <section className="mt-6 rounded-[2rem] bg-deep p-7 text-foam sm:p-9">
-          <h2 className="font-sans text-lg font-semibold tracking-normal text-mist">Topped up last {time}</h2>
+          <h2 className="font-sans text-lg font-semibold tracking-normal text-mist">Topped up in the last finished {time}</h2>
           <p className="mt-1 font-display text-[clamp(2.8rem,12vw,5rem)] leading-none font-bold" aria-live="polite">{noTotal ? "Not yet" : show(total)}</p>
           <p className="mt-4 text-mist">
             {noTotal
               ? active ? `Your first total comes with the first check after this ${time} ends, ${until(plan.periodEnd, now)}.` : "The plan closed before the first total. What came back to you shows what went out."
-              : "One total is all you get. Their balance, floor and payments stay private, even from you."}
+              : `This covers the ${time} that ended ${day(plan.statementEnd)}. Their balance and payments stay private, even from you.`}
           </p>
         </section>
       )}

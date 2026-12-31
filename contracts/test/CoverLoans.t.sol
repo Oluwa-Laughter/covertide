@@ -9,8 +9,8 @@ import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {ebool, euint64, externalEuint64} from "encrypted-types/EncryptedTypes.sol";
 import {CoverLoans, IPriceFeed} from "../src/CoverLoans.sol";
 import {CoverPlans} from "../src/CoverPlans.sol";
-import {TestConfidentialUSD} from "./mocks/TestConfidentialUSD.sol";
 import {TestPriceFeed} from "./mocks/TestPriceFeed.sol";
+import {TestUSD, TestWrappedUSD} from "./mocks/TestWrappedUSD.sol";
 
 contract LoanPermissions is ZamaMultiChainConfig {
     function can(euint64 h, address who) external view returns (bool) {
@@ -55,7 +55,8 @@ contract Refuser {
 contract CoverLoansTest is TestFhevm {
     uint64 constant USD = 1e6;
     uint64 constant POOL = 10_000 * USD;
-    TestConfidentialUSD token;
+    TestUSD usd;
+    TestWrappedUSD token;
     TestPriceFeed feed;
     CoverPlans plans;
     CoverLoans loans;
@@ -69,21 +70,41 @@ contract CoverLoansTest is TestFhevm {
         super.setUp();
         disableHCULimits();
         vm.warp(1_800_000_000);
-        token = new TestConfidentialUSD();
+        usd = new TestUSD();
+        token = new TestWrappedUSD(usd);
         feed = new TestPriceFeed();
         feed.set(600e8, block.timestamp);
         plans = new CoverPlans(token, 1 days, 30 days);
         loans = new CoverLoans(plans, IPriceFeed(address(feed)), lender, 30 days, 1 days);
         perms = new LoanPermissions();
         (mum, ada, eve) = (makeAccount("mum"), makeAccount("ada"), makeAccount("eve"));
-        token.mint(address(loans), POOL);
-        token.mint(mum.addr, 1_000 * USD);
+        _supply(POOL);
+        _give(mum.addr, 1_000 * USD);
         vm.deal(mum.addr, 10 ether);
         vm.prank(mum.addr);
         token.setOperator(address(loans), uint48(block.timestamp + 3650 days));
     }
 
     // helpers
+    function _supply(uint256 amount) internal {
+        usd.mint(lender, amount);
+        vm.startPrank(lender);
+        usd.approve(address(loans), amount);
+        loans.supply(amount);
+        vm.stopPrank();
+    }
+
+    function _give(address to, uint256 amount) internal {
+        usd.mint(address(this), amount);
+        usd.approve(address(token), amount);
+        token.wrap(to, amount);
+    }
+
+    function _release(uint256 id) internal {
+        (, bytes memory proof) = decryptPublicWithSignatures(_cleared(id));
+        loans.release(id, proof);
+    }
+
     function _borrow(uint256 bnb, uint64 amount, uint256 planId) internal returns (uint256 id) {
         (externalEuint64 a, bytes memory p) = encryptUint64(amount, address(loans), mum.addr);
         vm.prank(mum.addr);
@@ -152,11 +173,66 @@ contract CoverLoansTest is TestFhevm {
         assertEq(mum.addr.balance, 10 ether);
     }
 
-    function test_emptyPoolLendsZeroAndOwesZero() public {
+    // Review finding 1: a borrower could learn what others borrowed by seeing whether their own loan came through.
+    function test_aLoanInsideItsLimitNeverFailsForLackOfMoney() public {
         vm.deal(mum.addr, 100 ether);
-        uint256 id = _borrow(50 ether, 10_001 * USD, 0);
-        assertEq(_debt(id), 0);
-        assertEq(_bal(address(loans)), POOL);
+        vm.deal(eve.addr, 100 ether);
+        uint256 room = loans.available();
+        _borrow(20 ether, 1 * USD, 0); // limit $4,800, borrows $1
+        assertEq(loans.available(), room - 4_800 * USD); // what is set aside says nothing about the $1
+        uint256 id = _borrow(21 ether, 5_040 * USD, 0); // everything the second limit allows
+        assertEq(_debt(id), 5_140_800_000);
+        // $160 is left by the public limits, whatever was borrowed. Asking past it reverts for a public reason.
+        (externalEuint64 a, bytes memory p) = encryptUint64(1 * USD, address(loans), eve.addr);
+        vm.expectRevert(abi.encodeWithSelector(CoverLoans.PoolTooSmall.selector, 160 * USD));
+        vm.prank(eve.addr);
+        loans.borrow{value: 1 ether}(0, a, p);
+    }
+
+    function test_closingALoanFreesItsLimit() public {
+        uint256 paid = _borrow(1 ether, 200 * USD, 0);
+        uint256 late = _borrow(1 ether, 100 * USD, 0);
+        assertEq(loans.reserved(), 480 * USD);
+        _repay(paid, 204 * USD);
+        _release(paid);
+        assertEq(loans.reserved(), 240 * USD);
+        assertEq(loans.supplied(), POOL);
+        _overdue(late);
+        (uint64 debt, bytes memory proof) = decryptPublicWithSignatures(_debtHandle(late));
+        loans.settleOverdue(late, debt, proof);
+        assertEq(loans.reserved(), 0);
+        assertEq(loans.supplied(), POOL - 102 * USD); // paid in BNB, so those dollars are gone
+        assertGe(_bal(address(loans)), loans.supplied());
+    }
+
+    // Review finding 2: with no price, anyone could stop repayments on a loan that nobody could settle.
+    function test_noPriceMeansALateLoanCanStillBeRepaid() public {
+        uint256 id = _borrow(1 ether, 200 * USD, 0);
+        skip(31 days); // the feed has not updated since
+        vm.expectRevert(CoverLoans.BadPrice.selector);
+        loans.askOverdue(id);
+        _repay(id, 204 * USD);
+        _release(id);
+        assertEq(mum.addr.balance, 10 ether);
+    }
+
+    function test_settlingNeedsNoPrice() public {
+        uint256 id = _borrow(1 ether, 200 * USD, 0);
+        _overdue(id);
+        feed.set(0, 0);
+        (uint64 debt, bytes memory proof) = decryptPublicWithSignatures(_debtHandle(id));
+        loans.settleOverdue(id, debt, proof);
+        assertEq(lender.balance, 0.357 ether); // $214.20 at $600
+    }
+
+    function test_listsEachBorrowersLoans() public {
+        uint256 a = _borrow(1 ether, 1 * USD, 0);
+        uint256 b = _borrow(1 ether, 1 * USD, 0);
+        uint256[] memory mine = loans.loansOf(mum.addr);
+        assertEq(mine.length, 2);
+        assertEq(mine[0], a);
+        assertEq(mine[1], b);
+        assertEq(loans.loansOf(eve.addr).length, 0);
     }
 
     function test_dustCollateralIsRefused() public {
@@ -337,8 +413,10 @@ contract CoverLoansTest is TestFhevm {
     function test_priceCrashTakesAllTheBnbAndNoMore() public {
         _borrow(1 ether, 1 * USD, 0); // someone else's BNB in the contract
         uint256 id = _borrow(1 ether, 240 * USD, 0);
-        _overdue(id);
+        skip(30 days);
         feed.set(100e8, block.timestamp);
+        loans.askOverdue(id);
+        feed.set(600e8, block.timestamp); // too late: the price is fixed when the loan is called overdue
         (uint64 debt, bytes memory proof) = decryptPublicWithSignatures(_debtHandle(id));
         loans.settleOverdue(id, debt, proof);
         assertEq(lender.balance, 1 ether);
@@ -348,6 +426,7 @@ contract CoverLoansTest is TestFhevm {
     function test_lateRepaymentWorksUntilSomeoneAsks() public {
         uint256 id = _borrow(1 ether, 200 * USD, 0);
         skip(31 days);
+        feed.set(600e8, block.timestamp);
         _repay(id, 1 * USD);
         loans.askOverdue(id);
         (externalEuint64 a, bytes memory p) = encryptUint64(1 * USD, address(loans), mum.addr);
@@ -373,19 +452,33 @@ contract CoverLoansTest is TestFhevm {
     }
 
     // lender
-    function test_onlyTheLenderWithdrawsAndOnlyIdleMoney() public {
-        _borrow(1 ether, 200 * USD, 0);
+    function test_onlyTheLenderMovesThePool() public {
+        vm.startPrank(eve.addr);
         vm.expectRevert(CoverLoans.NotLender.selector);
-        vm.prank(eve.addr);
-        loans.withdrawIdle(externalEuint64.wrap(0), "");
-        (externalEuint64 a, bytes memory p) = encryptUint64(POOL, address(loans), lender);
+        loans.supply(1);
+        vm.expectRevert(CoverLoans.NotLender.selector);
+        loans.withdraw(1);
+        vm.expectRevert(CoverLoans.NotLender.selector);
+        loans.withdrawAll();
+        vm.stopPrank();
+    }
+
+    function test_lenderCannotTakeWhatIsSetAside() public {
+        uint256 id = _borrow(1 ether, 200 * USD, 0); // sets aside $240
+        vm.startPrank(lender);
+        vm.expectRevert(abi.encodeWithSelector(CoverLoans.PoolTooSmall.selector, POOL - 240 * USD));
+        loans.withdraw(POOL - 240 * USD + 1);
+        loans.withdraw(POOL - 240 * USD);
+        vm.expectRevert(CoverLoans.LoansOpen.selector);
+        loans.withdrawAll();
+        vm.stopPrank();
+        assertEq(_bal(lender), POOL - 240 * USD);
+        _repay(id, 204 * USD);
+        _release(id);
         vm.prank(lender);
-        loans.withdrawIdle(a, p);
-        assertEq(_bal(lender), 0); // more than is idle moves nothing
-        (a, p) = encryptUint64(POOL - 200 * USD, address(loans), lender);
-        vm.prank(lender);
-        loans.withdrawIdle(a, p);
-        assertEq(_bal(lender), POOL - 200 * USD);
+        loans.withdrawAll();
+        assertEq(_bal(lender), POOL + 4 * USD); // with the fee
+        assertEq(loans.supplied(), 0);
     }
 
     // who can decrypt what
@@ -439,6 +532,8 @@ contract CoverLoansTest is TestFhevm {
         (uint64 debt, bytes memory proof) = decryptPublicWithSignatures(_debtHandle(id));
         loans.settleOverdue(id, debt, proof);
         assertEq(mum.addr.balance + lender.balance, 10 ether);
+        assertGe(_bal(address(loans)), loans.supplied());
+        assertEq(loans.reserved(), 0);
         if (debt == 0) assertEq(lender.balance, 0);
         assertEq(uint8(_status(id)), uint8(CoverLoans.Status.Settled));
     }

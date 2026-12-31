@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { getAddress, isAddress, isAddressEqual, zeroAddress } from "viem";
-import { useBalance as useGas, useConnection, usePublicClient } from "wagmi";
+import { useBalance as useGas, useConnection } from "wagmi";
 import { PLANS } from "@/lib/chain";
 import { explain } from "@/lib/errors";
 import { dollars, every, parseDollars, short, until } from "@/lib/format";
@@ -34,8 +34,8 @@ function Accept({ plan, onDone }: { plan: Plan; onDone: () => void }) {
           <p className="text-lg text-slate">
             {short(plan.sponsor)} set money aside for you. Pick the amount you never want to drop below. Every {settings ? every(settings.interval) : "so often"}, a check tops you back up to it.
           </p>
-          <Amount label="Your floor" hint="Nobody sees this, including them." value={text} onText={setText} />
-          <Note>They will see the total you were topped up, once per {settings ? every(settings.period) : "period"}. They won&rsquo;t see your balance, your floor or what you pay.</Note>
+          <Amount label="Your floor" hint="Hidden from everyone, including them." value={text} onText={setText} />
+          <Note>They will see the total you were topped up, once per {settings ? every(settings.period) : "period"}. They won&rsquo;t see your balance or what you pay. If you haven&rsquo;t spent anything by the first total, it will be the same as your floor, so they could work your floor out.</Note>
           <NeedsGas balance={gas.data?.value} />
           <Button type="submit" disabled={!floor || !job.ready} className="text-lg sm:justify-self-start">Accept and start</Button>
         </form>
@@ -46,7 +46,6 @@ function Accept({ plan, onDone }: { plan: Plan; onDone: () => void }) {
 
 function Pay({ plan, pocket, open, onClose }: { plan: Plan; pocket?: bigint; open: boolean; onClose: () => void }) {
   const me = useConnection().address!;
-  const client = usePublicClient()!;
   const job = useRun();
   const [text, setText] = useState("");
   const [who, setWho] = useState("");
@@ -57,7 +56,7 @@ function Pay({ plan, pocket, open, onClose }: { plan: Plan; pocket?: bigint; ope
   return (
     <Sheet title="Send money" open={open} locked={job.running} onClose={close}>
       {job.views.length > 0 ? <Steps job={job} onDone={close} /> : (
-        <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); if (to && amount) job.start(paySteps(client, plan.id, to, amount)); }}>
+        <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); if (to && amount) job.start(paySteps(plan.id, to, amount)); }}>
           <label className="block font-semibold">To
             <input value={who} onChange={(e) => setWho(e.target.value)} spellCheck={false} autoComplete="off" placeholder="0x" aria-invalid={!!bad} className="mt-2 w-full rounded-2xl border-2 border-deep/20 bg-white px-4 py-4 font-normal outline-none focus:border-tide" />
           </label>
@@ -178,7 +177,7 @@ function Money({ plan, hidden }: { plan: Plan; hidden: Hidden }) {
       {active && <button type="button" onClick={() => setSheet("close")} className="mt-8 min-h-11 font-semibold text-ember underline underline-offset-4">Close this plan</button>}
       <Pay plan={plan} pocket={pocket} open={sheet === "pay"} onClose={() => setSheet(undefined)} />
       <Floor plan={plan} open={sheet === "floor"} onClose={() => setSheet(undefined)} />
-      <CheckSheet plan={plan} open={sheet === "check"} onClose={() => setSheet(undefined)} after="If you are below your floor, this tops you up from the pot. If you aren't, nothing moves. To everyone else both look the same." />
+      <CheckSheet plan={plan} open={sheet === "check"} onClose={() => setSheet(undefined)} after="If you are below your floor, this tops you up from the pot. If you aren't, nothing moves. Both look the same on the chain. If nothing has happened on this plan since the last check, people can guess that it did nothing." />
       <CloseSheet plan={plan} open={sheet === "close"} onClose={() => setSheet(undefined)}>
         The money left in the pot goes back to {short(plan.sponsor)}, and top-ups stop. You keep what you already have. The amount returned shows them how much you were topped up since their last total.
       </CloseSheet>

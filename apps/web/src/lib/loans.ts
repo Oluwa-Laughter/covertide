@@ -2,7 +2,7 @@
 
 import { coverLoansAbi, coverPlansAbi } from "@covertide/shared";
 import { useMemo } from "react";
-import { isAddressEqual, parseEventLogs, type Address, type Hex, type PublicClient, type TransactionReceipt } from "viem";
+import { parseEventLogs, type Address, type Hex, type PublicClient, type TransactionReceipt } from "viem";
 import { useReadContract, useReadContracts } from "wagmi";
 import { LOANS, PLANS } from "./chain";
 import { Plain } from "./errors";
@@ -12,7 +12,7 @@ import { allowSteps, GAS_GIFT } from "./steps";
 const loans = { address: LOANS, abi: coverLoansAbi } as const;
 const LOAN_STATUS = ["None", "Open", "Overdue", "Settled"] as const;
 const EMPTY = /^0x0*$/;
-const LIST = 300;
+const LIST = 50;
 
 export type Loan = {
   id: bigint;
@@ -42,7 +42,14 @@ export function useLoanTerm() {
 /** The most this BNB can borrow, a little under the contract's limit so a small price move cannot turn a loan into zero. */
 export function useLimit(collateral?: bigint) {
   const query = useReadContract({ ...loans, functionName: "limitFor", args: [collateral ?? 0n], query: { enabled: !!collateral, refetchInterval: 20_000 } });
-  return { limit: query.data === undefined ? undefined : (query.data * 98n) / 100n, error: query.error };
+  const pool = useReadContract({ ...loans, functionName: "available", query: { refetchInterval: 20_000 } });
+  return {
+    limit: query.data === undefined ? undefined : (query.data * 98n) / 100n,
+    // The pool sets aside the whole public limit, not what is really borrowed, so nobody can probe it for loan sizes.
+    room: pool.data,
+    tooBig: query.data !== undefined && pool.data !== undefined && query.data > pool.data,
+    error: query.error ?? pool.error,
+  };
 }
 
 export function useLoan(id: bigint) {
@@ -51,20 +58,17 @@ export function useLoan(id: bigint) {
 }
 
 export function useMyLoans(me: Address) {
-  const count = useReadContract({ ...loans, functionName: "loanCount", query: { refetchInterval: 15_000 } });
-  const ids = useMemo(() => {
-    const last = count.data ?? 0n;
-    return Array.from({ length: Number(last > BigInt(LIST) ? BigInt(LIST) : last) }, (_, i) => last - BigInt(i));
-  }, [count.data]);
+  const list = useReadContract({ ...loans, functionName: "loansOf", args: [me], query: { refetchInterval: 15_000 } });
+  const ids = useMemo(() => (list.data ?? []).slice(-LIST).reverse(), [list.data]);
   const infos = useReadContracts({
     allowFailure: false,
     contracts: ids.map((id) => ({ ...loans, functionName: "loanInfo" as const, args: [id] as const })),
     query: { enabled: ids.length > 0, refetchInterval: 15_000 },
   });
   return {
-    failed: count.isError || infos.isError,
-    retry: () => void Promise.all([count.refetch(), infos.refetch()]),
-    loans: (infos.data ?? []).map((info, i) => toLoan(ids[i]!, info as Info)).filter((l) => isAddressEqual(l.borrower, me)),
+    failed: list.isError || infos.isError,
+    retry: () => void Promise.all([list.refetch(), infos.refetch()]),
+    loans: (infos.data ?? []).map((info, i) => toLoan(ids[i]!, info as Info)),
   };
 }
 
@@ -99,7 +103,7 @@ export function borrowSteps(client: PublicClient, plan: () => bigint, collateral
       label: "Check that the money arrived",
       run: async ({ read }) => {
         if ((await read(LOANS, await debtAt(client, loan, receipt.blockNumber))) === 0n)
-          throw new Plain("Nothing was lent, because the pool doesn't have that much right now. You owe nothing. Open the loan to take your BNB back.");
+          throw new Plain("Nothing was lent, because the BNB price dropped and that amount went over your limit. You owe nothing. Open the loan to take your BNB back.");
       },
     },
   ];

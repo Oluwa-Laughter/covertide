@@ -180,7 +180,7 @@ export const loansAbi = parseAbi([
 ]);
 export const plansAbi = parseAbi([
   "function handles(uint256) view returns (bytes32 pot, bytes32 pocket, bytes32 floor, bytes32 cap, bytes32 nextCap, bytes32 room, bytes32 statement)",
-  "function planInfo(uint256) view returns (address sponsor, address recipient, uint8 status, uint64 nextCheck, uint64 periodEnd)",
+  "function planInfo(uint256) view returns (address sponsor, address recipient, uint8 status, uint64 nextCheck, uint64 periodEnd, uint64 statementEnd)",
   "event PlanCreated(uint256 indexed planId, address indexed sponsor, address indexed recipient)",
   "event PlanAccepted(uint256 indexed planId)",
   "event Checked(uint256 indexed planId)",

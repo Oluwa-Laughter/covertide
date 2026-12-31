@@ -10,8 +10,13 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// @notice A sponsor funds a pot. When the recipient's in-app pocket falls below a private floor, a scheduled
 ///         check refills it. Every check runs the same encrypted operations, so the chain does not show whether
 ///         a refill happened. Unaudited hackathon prototype: use test tokens only.
-/// @dev Public: who sponsors whom, when checks, payments and deposits happen, and payment recipients.
+/// @dev Public: who sponsors whom, when checks, payments and deposits happen, and payment recipients. A check with no
+///      payment, deposit or floor change since the last one is known to have moved nothing.
 ///      Encrypted: pot, pocket, floor, cap, refill amounts and payment amounts.
+///      What each side can still work out: the sponsor learns totals from statements and from the pot returned by `close`.
+///      Early on, before the recipient has spent anything, that total is the floor. A recipient left below their floor
+///      knows that the cap or the pot ran out, and so its size.
+///      Never send tokens straight to this contract. Only `fund` credits a pot, and anything else is lost.
 contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
     enum Status {
         None,
@@ -27,6 +32,7 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         Status status;
         uint64 nextCheck;
         uint64 periodEnd;
+        uint64 statementEnd; // when the period in `statement` was due to end
         euint64 pot; // sponsor money not yet refilled. Nobody can decrypt it.
         euint64 pocket; // recipient's spendable money. Recipient only.
         euint64 floor; // recipient only
@@ -42,6 +48,8 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
 
     uint256 public planCount;
     mapping(uint256 planId => Plan) private _plans;
+    mapping(address sponsor => uint256[]) private _sponsored;
+    mapping(address recipient => uint256[]) private _received;
 
     event PlanCreated(uint256 indexed planId, address indexed sponsor, address indexed recipient);
     event PlanAccepted(uint256 indexed planId);
@@ -104,7 +112,7 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allowTransient(moved, msg.sender);
     }
 
-    /// @notice Change the cap from the next period onwards.
+    /// @notice Change the cap from the next period onwards, or from the start if the plan is not accepted yet.
     function setNextCap(uint256 planId, externalEuint64 encCap, bytes calldata proof) external {
         Plan storage p = _plans[planId];
         if (msg.sender != p.sponsor) revert NotSponsor();
@@ -123,6 +131,8 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         if (msg.sender != p.recipient) revert NotRecipient();
         if (p.status != Status.Invited) revert WrongStatus();
         p.status = Status.Active;
+        p.cap = p.nextCap; // the sponsor may have changed it while waiting
+        p.room = p.nextCap;
         p.nextCheck = uint64(block.timestamp);
         p.periodEnd = uint64(block.timestamp) + period;
         p.pocket = _zero();
@@ -154,6 +164,7 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allowThis(p.pocket);
         FHE.allow(p.pocket, msg.sender);
 
+        FHE.allowThis(amount); // reading a value takes permission for both the reader and this contract
         FHE.allow(amount, msg.sender);
         FHE.allowTransient(amount, address(token));
         token.confidentialTransfer(to, amount);
@@ -206,10 +217,22 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
     function planInfo(uint256 planId)
         external
         view
-        returns (address sponsor, address recipient, Status status, uint64 nextCheck, uint64 periodEnd)
+        returns (
+            address sponsor,
+            address recipient,
+            Status status,
+            uint64 nextCheck,
+            uint64 periodEnd,
+            uint64 statementEnd
+        )
     {
         Plan storage p = _plans[planId];
-        return (p.sponsor, p.recipient, p.status, p.nextCheck, p.periodEnd);
+        return (p.sponsor, p.recipient, p.status, p.nextCheck, p.periodEnd, p.statementEnd);
+    }
+
+    /// @notice Every plan someone is part of, oldest first. Anyone can invite anyone, so `received` can hold strangers.
+    function plansOf(address who) external view returns (uint256[] memory sponsored, uint256[] memory received) {
+        return (_sponsored[who], _received[who]);
     }
 
     /// @notice Encrypted handles. Reading a handle is public; decrypting it needs permission.
@@ -247,6 +270,8 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         p.nextCap = cap;
         p.room = cap;
         p.pot = _zero();
+        _sponsored[msg.sender].push(planId);
+        _received[recipient].push(planId);
         emit PlanCreated(planId, msg.sender, recipient);
     }
 
@@ -284,6 +309,7 @@ contract CoverPlans is ZamaMultiChainConfig, ReentrancyGuard {
         p.statement = FHE.sub(p.cap, p.room);
         FHE.allowThis(p.statement);
         FHE.allow(p.statement, p.sponsor);
+        p.statementEnd = p.periodEnd;
         p.cap = p.nextCap;
         p.room = p.nextCap;
         p.periodEnd += (uint64(block.timestamp) - p.periodEnd) / period * period + period;

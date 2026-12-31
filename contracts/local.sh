@@ -17,14 +17,14 @@ $FORGE script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --unlocke
 
 # Put $10,000 in the lending pool. Not in the script above, because forge cannot simulate the encrypted part.
 USD=0x5FbDB2315678afecb367f032d93F642f64180aa3
-TOKEN=0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+LOANS=0x5FC8d32690cc91D4c39d9d3abcBD16989F875707
 word() { printf '%064s' "$1" | tr ' ' 0; }
-call() { # contract, function selector, address, amount in hex
+call() { # contract, function selector, address or empty, amount in hex
   curl -sf -H 'content-type: application/json' http://127.0.0.1:8545 -o /dev/null \
-    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_sendTransaction\",\"params\":[{\"from\":\"$ME\",\"to\":\"$1\",\"gas\":\"0x1e8480\",\"data\":\"$2$(word "${3#0x}")$(word "$4")\"}]}"
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_sendTransaction\",\"params\":[{\"from\":\"$ME\",\"to\":\"$1\",\"gas\":\"0x1e8480\",\"data\":\"$2${3:+$(word "${3#0x}")}$(word "$4")\"}]}"
 }
-call $USD 0x40c10f19 $ME 2540be400                                          # mint
-call $USD 0x095ea7b3 $TOKEN 2540be400                                       # approve
-call $TOKEN 0xbf376c7a 0x5FC8d32690cc91D4c39d9d3abcBD16989F875707 2540be400 # wrap, straight to CoverLoans
+call $USD 0x40c10f19 $ME 2540be400    # mint
+call $USD 0x095ea7b3 $LOANS 2540be400 # approve
+call $LOANS 0x35403023 "" 2540be400   # supply
 echo "Local chain ready on http://127.0.0.1:8545"
 wait

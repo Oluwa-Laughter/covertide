@@ -45,7 +45,7 @@ export default function Home() {
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         <section className="flex flex-col items-start rounded-[2rem] bg-deep p-7 text-foam sm:p-9">
           <h2 className="text-3xl">Someone I love</h2>
-          <p className="mt-3 mb-7 text-mist">Set money aside. It reaches them when they run low, and nobody watching the chain can tell when.</p>
+          <p className="mt-3 mb-7 text-mist">Set money aside. It reaches them when they run low, and the chain doesn&rsquo;t show how much moved.</p>
           <Link href="/app/cover" className="mt-auto inline-flex min-h-12 items-center rounded-full bg-foam px-6 font-semibold text-deep transition-colors duration-200 hover:bg-white">Cover someone</Link>
         </section>
         <section className="flex flex-col items-start rounded-[2rem] bg-shallow/35 p-7 sm:p-9">

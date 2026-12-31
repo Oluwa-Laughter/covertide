@@ -8,8 +8,8 @@ sets a private floor, and checks refill them quietly when they run low. The spon
 
 | Part | What it does | State |
 | --- | --- | --- |
-| `CoverPlans` | Pots, floors, caps, refills, payments, statements | Tested on testnet, 28 local tests |
-| `CoverLoans` | Lock BNB, borrow cUSDC, repay, settle | Tested on testnet, 27 local tests |
+| `CoverPlans` | Pots, floors, caps, refills, payments, statements | First version tested on testnet. Fixed version has 32 local tests, not deployed |
+| `CoverLoans` | Lock BNB, borrow cUSDC, repay, settle | First version tested on testnet. Fixed version has 32 local tests, not deployed |
 | Landing page | Explains the product with the tide scene | Built, not hosted |
 | Recipient app | Share a link, accept, set a floor, see money left, pay | Built, tested on a local chain. Not yet tested on testnet with a real wallet |
 | Sponsor app | Create a plan, add money, see the period total, change the cap, close | Built, tested on a local chain. Not yet tested on testnet with a real wallet |
@@ -48,11 +48,12 @@ Both sources are verified on Sourcify. Not audited.
 Each value was readable 13 to 27 seconds after its transaction was mined, on the first try. The script reads one value at a
 time, so the longer times include waiting for the ones before. The app has to show that wait.
 
-## Fix in the next deployment
+## Waiting to be deployed
 
-- `CoverPlans.pay` never calls `FHE.allowThis(amount)`, so the recipient cannot read the amount in `Paid`, although the
-  comment says so. No money or secret is at risk. The app compares the balance on either side of the payment instead.
-  Deploy again only after the security review, so everything it finds goes into one deployment.
+The addresses above run the first version. The code in this repo is newer, with the fixes from the 31 December review:
+limits set aside in the pool, a price fixed when a loan is called late, a cap change that counts before acceptance,
+payments the recipient can read, the date a statement covers, and a list of plans and loans per person. The app needs
+the new version.
 
 ## Shipping
 

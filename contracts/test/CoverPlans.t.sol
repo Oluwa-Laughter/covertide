@@ -289,6 +289,60 @@ contract CoverPlansTest is TestFhevm {
         assertEq(_bal(mum.addr), 1_000 * USD);
     }
 
+    // Review finding 5: a cap lowered before acceptance was ignored for the whole first period.
+    function test_capChangedBeforeAcceptanceCountsFromTheStart() public {
+        (externalEuint64 c, bytes memory p) = encryptUint64(500 * USD, address(app), mum.addr);
+        vm.prank(mum.addr);
+        id = app.createPlan(ada.addr, c, p);
+        _fund(500 * USD);
+        (c, p) = encryptUint64(50 * USD, address(app), mum.addr);
+        vm.prank(mum.addr);
+        app.setNextCap(id, c, p);
+        (c, p) = encryptUint64(500 * USD, address(app), ada.addr);
+        vm.prank(ada.addr);
+        app.accept(id, c, p);
+        app.check(id);
+        assertEq(_pocket(), 50 * USD);
+    }
+
+    function test_statementSaysWhichPeriodItCovers() public {
+        _plan(100 * USD, 100 * USD, 20 * USD);
+        (,,,, uint64 firstEnd, uint64 none) = app.planInfo(id);
+        assertEq(none, 0);
+        skip(75 days); // two whole periods go by without a check
+        app.check(id);
+        (,,,, uint64 nextEnd, uint64 covered) = app.planInfo(id);
+        assertEq(covered, firstEnd);
+        assertGt(nextEnd, block.timestamp);
+    }
+
+    function test_recipientCanReadWhatTheyPaid() public {
+        _plan(100 * USD, 100 * USD, 20 * USD);
+        app.check(id);
+        vm.recordLogs();
+        _pay(5 * USD);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        bool found;
+        for (uint256 i; i < logs.length; ++i) {
+            if (logs[i].topics[0] != CoverPlans.Paid.selector) continue;
+            euint64 amount = euint64.wrap(abi.decode(logs[i].data, (bytes32)));
+            assertEq(decrypt(amount, address(app), ada.key), 5 * USD);
+            assertFalse(perms.can(amount, mum.addr));
+            found = true;
+        }
+        assertTrue(found);
+    }
+
+    function test_listsPlansForBothSides() public {
+        _plan(100 * USD, 0, 20 * USD);
+        (uint256[] memory sponsored, uint256[] memory received) = app.plansOf(mum.addr);
+        assertEq(sponsored.length, 1);
+        assertEq(received.length, 0);
+        (sponsored, received) = app.plansOf(ada.addr);
+        assertEq(sponsored.length, 0);
+        assertEq(received[0], id);
+    }
+
     // schedule
     function test_oneCheckPerInterval() public {
         _plan(100 * USD, 200 * USD, 20 * USD);
@@ -303,7 +357,7 @@ contract CoverPlansTest is TestFhevm {
         app.check(id);
         skip(3 days + 5 hours);
         app.check(id);
-        (,,, uint64 next,) = app.planInfo(id);
+        (,,, uint64 next,,) = app.planInfo(id);
         assertEq(next, start + 4 days);
     }
 
@@ -319,7 +373,7 @@ contract CoverPlansTest is TestFhevm {
         skip(75 days); // skips whole periods
         app.check(id);
         assertEq(_pocket(), 10 * USD, "new cap, once");
-        (,,,, uint64 end) = app.planInfo(id);
+        (,,,, uint64 end,) = app.planInfo(id);
         assertGt(end, block.timestamp);
     }
 

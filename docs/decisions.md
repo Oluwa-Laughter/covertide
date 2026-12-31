@@ -12,7 +12,7 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 
 ## Architecture
 
-- **Monorepo:** pnpm workspaces. `contracts`, `packages/shared`, then `apps/web` and `apps/keeper`.
+- **Monorepo:** pnpm workspaces. `contracts`, `packages/shared`, `packages/keeper`, `packages/live-run`, then `apps/web`.
 - **Contracts:** `CoverPlans` and a separate `CoverLoans`. `CoverLoans` can only add money to a pot, through the same
   `fund` anyone can call. It can never take money out, so a loan bug cannot drain family pots. `CoverPlans` does not know
   that `CoverLoans` exists. *Changed 29 Dec: they used to never call each other, and the borrower funded the pot from
@@ -22,7 +22,8 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **BNB price:** a Chainlink-style BNB/USD feed with 8 decimals. The candidate on BSC testnet is
   `0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526`. Read it on-chain before deploying. Prices older than a day are refused.
 - **Lender:** one address supplies the loan pool and receives BNB from overdue loans. On testnet that is us. It cannot
-  touch BNB behind a loan that is not overdue, but it can work out the size of loans from what is left in the pool.
+  touch BNB behind a loan that is not overdue. *Changed 31 Dec after a review: the pool sets aside each loan's public
+  limit, so neither the lender nor another borrower can work out a loan from the pool.*
 - **No proxy, owner, pause or fee.** A bug means a new deployment and a clear notice in the app.
 - **No database and no accounts.** The chain is the state. A table linking families to wallets would be a privacy risk.
 - **Encryption wait:** measured on 29 Dec. The first encryption downloads about 4.6 MB and took 24 to 175 s on a laptop,
@@ -34,11 +35,11 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **Live-run script:** `packages/live-run` drives the deployed contract with `@zama-fhe/sdk` 3.10.0 and viem 2.58.16,
   pinned exactly. It is a private package and never ships in the app.
 - **Borrowing limit in the app** is 2% under the contract's, so a small price move before the transaction lands cannot turn
-  a loan into zero. If the pool is short, the app says nothing was lent and offers the BNB back.
+  a loan into zero.
 - **One flow for someone with only BNB:** the cover screen can create the plan and borrow into its pot in one go.
 - **One reading permit** covers the token and both contracts, so the wallet asks for one signature per visit.
-- **Finding plans:** the app reads the newest 300 plans from the contract and keeps the ones for this wallet. Reading
-  events instead needs an indexer. Change this before the contract holds more plans than that.
+- **Finding plans and loans:** the contracts keep a list per person, and the app shows the newest 50 on each side. Spam
+  can fill someone's list of invitations, but a plan always opens from its link.
 - **Invite links** carry the address after a `#`, which browsers never send to our server.
 - **Phone wallets:** the app works in a wallet's own browser. WalletConnect needs an outside account, so it is not in yet.
 - **Local testing:** `pnpm chain:local` and `pnpm dev:local` run the app on real contracts with Zama's cleartext test
@@ -74,7 +75,7 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
 - **Phone first,** because families will open links from WhatsApp.
 - **Plain words:** floor, money left, pot, refill. Never handle, ciphertext, ACL or FHE in the main flow.
 - **Every amount says who can see it.**
-- **A payment that moved nothing is shown as failed,** by comparing the balance just before and just after it. Money added
-  to a pot is confirmed by decrypting the token's own transfer event.
+- **A payment that moved nothing is shown as failed,** by decrypting the amount in the `Paid` event. Money added to a pot
+  is confirmed by decrypting the token's own transfer event.
 - **Gas:** apply for sponsored gas. Until then, a small test-BNB drip for new users.
 - **Honesty:** the app shows a testnet label, and lists what stays public.

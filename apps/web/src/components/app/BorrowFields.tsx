@@ -17,18 +17,18 @@ export function useBorrow(me: Address, text: BorrowText) {
   const gas = useGas({ address: me });
   const lock = parseBnb(text.lock);
   const amount = parseDollars(text.borrow);
-  const { limit, error } = useLimit(lock);
+  const { limit, room, tooBig, error } = useLimit(lock);
   const spare = gas.data && (gas.data.value > FEES ? gas.data.value - FEES : 0n);
   const short = lock !== undefined && spare !== undefined && lock > spare;
-  const ok = !!lock && !!amount && limit !== undefined && amount <= limit && spare !== undefined && !short;
-  return { lock, amount, limit, error, spare, short, ok, debt: amount && amount + (amount * 200n) / 10_000n };
+  const ok = !!lock && !!amount && limit !== undefined && amount <= limit && spare !== undefined && !short && !tooBig;
+  return { lock, amount, limit, room, tooBig, error, spare, short, ok, debt: amount && amount + (amount * 200n) / 10_000n };
 }
 
 export function BorrowFields({ text, onText, state }: { text: BorrowText; onText: (text: BorrowText) => void; state: ReturnType<typeof useBorrow> }) {
   const id = useId();
   const term = useLoanTerm();
-  const { lock, limit, spare, short, error, debt, ok } = state;
-  const bad = text.lock && lock === undefined ? "Enter an amount of BNB, like 0.05." : short ? "You don't have that much BNB to spare." : undefined;
+  const { lock, limit, room, tooBig, spare, short, error, debt, ok } = state;
+  const bad = text.lock && lock === undefined ? "Enter an amount of BNB, like 0.05." : short ? "You don't have that much BNB to spare." : tooBig ? `The pool can only back ${dollars(room!)} of new loans right now. Lock less BNB.` : undefined;
   return (
     <>
       <div>
@@ -65,7 +65,7 @@ export function BorrowFields({ text, onText, state }: { text: BorrowText; onText
         <div className="rounded-[1.5rem] bg-lamp/35 px-5 py-4">
           <p className="font-display text-xl font-bold">You will owe {owed(debt!)} within {term === 86_400 ? "one day" : every(term)}.</p>
           <p className="mt-2 text-base">
-            That is the loan plus a 2% fee. If you are late, what you still owe becomes public. It is taken from your BNB with 5% on top, and the rest comes back to you.
+            That is the loan plus a 2% fee. If you are late, what you still owe becomes public, which also hints at how much you borrowed. It is taken from your BNB with 5% on top, and the rest comes back to you.
           </p>
         </div>
       )}

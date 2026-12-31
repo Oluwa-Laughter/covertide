@@ -101,7 +101,7 @@ export function Loan({ loan }: { loan: LoanData }) {
         {([
           [loan.status === "Settled" ? "BNB that was locked" : "BNB locked", bnb(loan.collateral)],
           ["Due", day(loan.dueAt)],
-          ["Who can see the debt", loan.status === "Overdue" ? "Everyone" : loan.status === "Settled" ? "See the settlement" : mine ? "You, and the lender can work it out" : "Them, and the lender can work it out"],
+          ["Who can see the debt", loan.status === "Overdue" ? "Everyone" : loan.status === "Settled" ? "See the settlement" : mine ? "Only you" : "Only them"],
         ] as [string, string][]).filter(([, value]) => value !== "See the settlement").map(([name, value]) => (
           <div key={name} className="flex justify-between gap-4 border-b border-deep/15 py-4"><dt className="text-slate">{name}</dt><dd className="text-right font-semibold">{value}</dd></div>
         ))}

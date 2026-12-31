@@ -13,7 +13,7 @@ const plans = { address: PLANS, abi: coverPlansAbi } as const;
 export const STATUS = ["None", "Invited", "Active", "Closed", "Cancelled"] as const;
 export type Status = (typeof STATUS)[number];
 const EMPTY = /^0x0*$/;
-const LIST = 300; // the newest plans to look through. Reading events instead needs an indexer we do not run.
+const LIST = 50; // the newest plans to show. Anyone can invite anyone, so a list can hold strangers.
 
 export type Plan = {
   id: bigint;
@@ -22,16 +22,18 @@ export type Plan = {
   status: Status;
   nextCheck: number;
   periodEnd: number;
+  statementEnd: number;
 };
 
-type Info = readonly [Address, Address, number, bigint, bigint];
-const toPlan = (id: bigint, [sponsor, recipient, status, nextCheck, periodEnd]: Info): Plan => ({
+type Info = readonly [Address, Address, number, bigint, bigint, bigint];
+const toPlan = (id: bigint, [sponsor, recipient, status, nextCheck, periodEnd, statementEnd]: Info): Plan => ({
   id,
   sponsor,
   recipient,
   status: STATUS[status] ?? "None",
   nextCheck: Number(nextCheck),
   periodEnd: Number(periodEnd),
+  statementEnd: Number(statementEnd),
 });
 
 export function useSettings() {
@@ -44,11 +46,11 @@ export function useSettings() {
 }
 
 export function useMyPlans(me: Address) {
-  const count = useReadContract({ ...plans, functionName: "planCount", query: { refetchInterval: 15_000 } });
+  const list = useReadContract({ ...plans, functionName: "plansOf", args: [me], query: { refetchInterval: 15_000 } });
   const ids = useMemo(() => {
-    const last = count.data ?? 0n;
-    return Array.from({ length: Number(last > BigInt(LIST) ? BigInt(LIST) : last) }, (_, i) => last - BigInt(i));
-  }, [count.data]);
+    const [sponsored = [], received = []] = list.data ?? [];
+    return [...sponsored.slice(-LIST).reverse(), ...received.slice(-LIST).reverse()];
+  }, [list.data]);
   const infos = useReadContracts({
     allowFailure: false,
     contracts: ids.map((id) => ({ ...plans, functionName: "planInfo" as const, args: [id] as const })),
@@ -56,9 +58,9 @@ export function useMyPlans(me: Address) {
   });
   const all = infos.data?.map((info, i) => toPlan(ids[i]!, info as Info)) ?? [];
   return {
-    loading: count.isPending || (ids.length > 0 && infos.isPending),
-    failed: count.isError || infos.isError,
-    retry: () => void Promise.all([count.refetch(), infos.refetch()]),
+    loading: list.isPending || (ids.length > 0 && infos.isPending),
+    failed: list.isError || infos.isError,
+    retry: () => void Promise.all([list.refetch(), infos.refetch()]),
     covering: all.filter((p) => isAddressEqual(p.sponsor, me)),
     covered: all.filter((p) => isAddressEqual(p.recipient, me)),
   };

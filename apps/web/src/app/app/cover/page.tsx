@@ -113,8 +113,8 @@ export default function Cover() {
               ))}
             </div>
           </fieldset>
-          {borrowing ? <BorrowFields text={text} onText={setText} state={loanState} /> : <Amount label="Put in the pot" hint="They are never shown this. You get back whatever isn't used." value={pot} onText={setPot} max={mine.balance} problem="That is more than you have." />}
-          <Amount label={`The most they can get each ${time}`} hint="Only you can read this limit." value={cap} onText={setCap} />
+          {borrowing ? <BorrowFields text={text} onText={setText} state={loanState} /> : <Amount label="Put in the pot" hint="Hidden from them, though they can tell when it runs out. You get back whatever isn't used." value={pot} onText={setPot} max={mine.balance} problem="That is more than you have." />}
+          <Amount label={`The most they can get each ${time}`} hint="Hidden from them, until they reach it." value={cap} onText={setCap} />
           {gift && !badWho && <Note>Their wallet has almost no test BNB, so this also sends them 0.002 for fees. That small transfer is public.</Note>}
           <NeedsGas balance={myGas.data?.value} />
           <div>

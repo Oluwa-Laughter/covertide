@@ -9,7 +9,6 @@ import {IMockUSDC, IWrapper} from "./LiveRun.s.sol";
 /// @notice The transactions of one real loan on BSC testnet. Started by `loan-run.mjs`, which encrypts the amounts and
 ///         decrypts between the steps. The amounts wrapped here and the BNB are public; the loan and repayments are not.
 contract LoanLiveRun is Script {
-    uint256 constant POOL = 100e6;
     uint256 constant FOR_REPAYING = 100e6; // the loan goes into a pot, so the sponsor repays from their own wallet
 
     CoverLoans loans;
@@ -26,9 +25,8 @@ contract LoanLiveRun is Script {
     function open() external {
         IMockUSDC usdc = IMockUSDC(token.underlying());
         vm.startBroadcast(sponsor);
-        usdc.mint(sponsor, POOL + FOR_REPAYING);
-        usdc.approve(address(token), POOL + FOR_REPAYING);
-        token.wrap(address(loans), POOL);
+        usdc.mint(sponsor, FOR_REPAYING);
+        usdc.approve(address(token), FOR_REPAYING);
         token.wrap(sponsor, FOR_REPAYING);
         loans.borrow{value: vm.envUint("COLLATERAL")}(vm.envUint("PLAN"), _amount(), vm.envBytes("PROOF"));
         vm.stopBroadcast();
