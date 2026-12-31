@@ -1,0 +1,41 @@
+name: keeper
+# Never add push or pull_request here: the job holds the keeper's key.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - id: key
+        env:
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+        run: |
+          if [ -n "$KEEPER_KEY" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "KEEPER_KEY is not set, so there is nothing to do."
+          fi
+      - if: steps.key.outputs.set == 'true'
+        uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - if: steps.key.outputs.set == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.key.outputs.set == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: steps.key.outputs.set == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter "@covertide/keeper..."
+      # Only this step sees the key.
+      - if: steps.key.outputs.set == 'true'
+        env:
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+        run: node packages/keeper/src/keeper.ts

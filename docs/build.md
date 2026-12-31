@@ -15,7 +15,7 @@ sets a private floor, and checks refill them quietly when they run low. The spon
 | Sponsor app | Create a plan, add money, see the period total, change the cap, close | Built, tested on a local chain. Not yet tested on testnet with a real wallet |
 | Borrow app | Lock BNB, borrow into a pot, repay, get the BNB back | Not started |
 | Proof page | A refill and an empty check from the live chain, side by side | Not started |
-| Refill bot | Runs the checks on a schedule | Not started |
+| Refill bot | Runs the checks on a schedule | Built, 7 local tests, dry run on testnet. Needs its key before it sends |
 | First-time help | Test cUSDC, gas, and what to do when something fails | Started: test cUSDC, a gas gift from the sponsor, retries |
 | Security and clean-up | Contract reviews, full test pass, privacy limits, docs | Last, before the video |
 

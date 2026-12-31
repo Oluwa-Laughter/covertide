@@ -1,0 +1,14 @@
+{
+  "name": "@covertide/keeper",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/keeper.ts",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@covertide/shared": "workspace:*",
+    "viem": "2.58.16"
+  }
+}
