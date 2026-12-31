@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import type { Address, Hex, SimulateContractParameters, TransactionReceipt } from "viem";
 import { useConnection, usePublicClient, useWalletClient } from "wagmi";
-import { chain } from "./chain";
+import { chain, READABLE } from "./chain";
 import { explain, isRejection, Plain } from "./errors";
 
 export type Phase = "waiting" | "encrypting" | "retrying" | "wallet" | "mining" | "reading" | "done" | "failed";
@@ -21,6 +21,8 @@ export type Tools = {
   give: (to: Address, value: bigint) => Promise<TransactionReceipt>;
   /** Decrypts one amount the connected wallet is allowed to read. */
   read: (contract: Address, handle: Hex) => Promise<bigint>;
+  /** Reads a value the contract made public, with the proof the contract needs to accept it. */
+  ask: (handle: Hex) => Promise<{ value: bigint | boolean; proof: Hex }>;
 };
 type Call = Pick<SimulateContractParameters, "address" | "abi" | "functionName" | "args" | "value">;
 export type Step = { label: string; run: (tools: Tools) => Promise<void> };
@@ -75,6 +77,19 @@ export function useRun() {
       return receipt;
     };
 
+    // A new value takes a few seconds to become readable after its transaction.
+    const patiently = async <T,>(get: () => Promise<T>) => {
+      show({ phase: "reading" });
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return await get();
+        } catch (failure) {
+          if (attempt === 8 || isRejection(failure)) throw failure;
+          await pause(4000);
+        }
+      }
+    };
+
     const tools: Tools = {
       me: address,
       encrypt: async (contract, ...amounts) => {
@@ -101,17 +116,21 @@ export function useRun() {
         }),
       give: (to, value) => settle(() => wallet.sendTransaction({ to, value, chain, account: wallet.account })),
       read: async (contract, handle) => {
-        show({ phase: "reading" });
-        for (let attempt = 1; ; attempt++) {
-          try {
-            const values = await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: contract }]);
-            return values[handle] as bigint;
-          } catch (failure) {
-            if (attempt === 8 || isRejection(failure)) throw failure;
-            await pause(4000);
-          }
+        // Ask once for everything the app reads, so no later screen needs another signature.
+        if (!(await sdk.permits.hasPermit(READABLE))) {
+          show({ phase: "wallet" });
+          await sdk.permits.grantPermit(READABLE);
         }
+        return patiently(async () => {
+          const values = await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: contract }]);
+          return values[handle] as bigint;
+        });
       },
+      ask: (handle) =>
+        patiently(async () => {
+          const { clearValues, decryptionProof } = await sdk.decryption.decryptPublicValues([handle]);
+          return { value: Object.values(clearValues)[0] as bigint | boolean, proof: decryptionProof };
+        }),
     };
 
     setRunning(true);

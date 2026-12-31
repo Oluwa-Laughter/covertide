@@ -24,7 +24,10 @@ export function explain(error: unknown): string {
   if (isRejection(error)) return "You closed the request in your wallet. Nothing was sent.";
   if (/insufficient funds|exceeds the balance of the account/i.test(text)) return "This wallet needs a little test BNB to pay the network fee.";
   if (/TooEarly/.test(text)) return "The next check isn't due yet.";
-  if (/WrongStatus/.test(text)) return "This plan has changed since you opened it. Reload the page and look again.";
+  if (/BadPrice/.test(text)) return "The BNB price is out of date, so borrowing is paused. Try again later.";
+  if (/NothingToBorrow/.test(text)) return "That is too little BNB to borrow against.";
+  if (/NotDue/.test(text)) return "This loan isn't late yet.";
+  if (/WrongStatus/.test(text)) return "This has changed since you opened it. Reload the page and look again.";
   if (/NotEntitled/.test(text)) return "This wallet isn't allowed to read that amount.";
   if (/AccountChanged/.test(text)) return "Your wallet switched accounts. Start again with the account you want.";
   if (/timed? ?out|fetch|network|connection|HTTP|RateLimit|Relayer/i.test(text)) return "The connection dropped. Check your internet, then try again.";

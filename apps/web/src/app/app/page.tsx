@@ -3,23 +3,26 @@
 import Link from "next/link";
 import { useConnection } from "wagmi";
 import { Button, Note, Share } from "@/components/app/ui";
-import { short } from "@/lib/format";
+import { bnb, short } from "@/lib/format";
+import { useMyLoans } from "@/lib/loans";
 import { useMyPlans, type Plan } from "@/lib/plans";
 
 const SAYS = { None: "", Invited: "Waiting to be accepted", Active: "Active", Closed: "Closed", Cancelled: "Cancelled" };
 
-function List({ title, plans, who }: { title: string; plans: Plan[]; who: (plan: Plan) => string }) {
-  if (plans.length === 0) return null;
+type Row = { href: string; name: string; state: string };
+
+function List({ title, rows }: { title: string; rows: Row[] }) {
+  if (rows.length === 0) return null;
   return (
     <section className="mt-14">
       <h2 className="text-3xl">{title}</h2>
       <ul className="mt-5 border-t-2 border-deep">
-        {plans.map((plan) => (
-          <li key={plan.id.toString()} className="border-b border-deep/15">
-            <Link href={`/app/plan/${plan.id}`} className="flex min-h-18 items-center justify-between gap-4 py-4 hover:text-tide">
+        {rows.map((row) => (
+          <li key={row.href} className="border-b border-deep/15">
+            <Link href={row.href} className="flex min-h-18 items-center justify-between gap-4 py-4 hover:text-tide">
               <span>
-                <span className="block font-display text-xl font-bold">{who(plan)}</span>
-                <span className="text-base text-slate">{SAYS[plan.status]}</span>
+                <span className="block font-display text-xl font-bold">{row.name}</span>
+                <span className="text-base text-slate">{row.state}</span>
               </span>
               <span className="font-semibold">Open</span>
             </Link>
@@ -30,9 +33,12 @@ function List({ title, plans, who }: { title: string; plans: Plan[]; who: (plan:
   );
 }
 
+const planRow = (plan: Plan, who: string): Row => ({ href: `/app/plan/${plan.id}`, name: short(who), state: SAYS[plan.status] });
+
 export default function Home() {
   const me = useConnection().address!;
   const { loading, failed, retry, covering, covered } = useMyPlans(me);
+  const mine = useMyLoans(me);
   return (
     <>
       <h1 className="max-w-[14ch] text-[clamp(2.6rem,8vw,5rem)]">Who needs covering?</h1>
@@ -48,15 +54,23 @@ export default function Home() {
           <div className="mt-auto"><Share url={`${location.origin}/app/cover#${me}`} text="Here is my Covertide link." label="Share my link" /></div>
         </section>
       </div>
+      <section className="mt-5 flex flex-wrap items-center justify-between gap-6 rounded-[2rem] border-2 border-deep/15 p-7 sm:p-9">
+        <div className="max-w-xl">
+          <h2 className="text-3xl">Need the money first?</h2>
+          <p className="mt-3 text-slate">Borrow private dollars against your BNB, without selling it.</p>
+        </div>
+        <Link href="/app/borrow" className="inline-flex min-h-12 items-center rounded-full bg-tide px-6 font-semibold text-white transition-colors duration-200 hover:bg-deep">Borrow against BNB</Link>
+      </section>
       {loading && <p className="mt-14 text-slate">Looking for your plans</p>}
-      {failed && (
+      {(failed || mine.failed) && (
         <div className="mt-14 grid justify-items-start gap-4">
-          <Note tone="bad">Your plans didn&rsquo;t load. Check your internet, then try again.</Note>
-          <Button look="quiet" onClick={retry}>Try again</Button>
+          <Note tone="bad">Some of your plans or loans didn&rsquo;t load. Check your internet, then try again.</Note>
+          <Button look="quiet" onClick={() => { retry(); mine.retry(); }}>Try again</Button>
         </div>
       )}
-      <List title="People you cover" plans={covering} who={(p) => short(p.recipient)} />
-      <List title="Covered by" plans={covered} who={(p) => short(p.sponsor)} />
+      <List title="People you cover" rows={covering.map((p) => planRow(p, p.recipient))} />
+      <List title="Covered by" rows={covered.map((p) => planRow(p, p.sponsor))} />
+      <List title="Your loans" rows={mine.loans.map((l) => ({ href: `/app/loan/${l.id}`, name: `${bnb(l.collateral)} locked`, state: { None: "", Open: "Open", Overdue: "Being settled", Settled: "Settled" }[l.status] }))} />
     </>
   );
 }

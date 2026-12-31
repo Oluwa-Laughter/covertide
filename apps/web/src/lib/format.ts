@@ -8,6 +8,20 @@ export function dollars(amount: bigint) {
   return `$${number.format(Number(formatUnits(amount / 10_000n, 2)))}`;
 }
 
+/** Rounds up, so nobody is told they owe less than they do. */
+export const owed = (amount: bigint) => dollars(centsUp(amount));
+export const centsUp = (amount: bigint) => ((amount + 9_999n) / 10_000n) * 10_000n;
+
+export const bnb = (wei: bigint) => `${Number(formatUnits(wei, 18)).toLocaleString("en-US", { maximumFractionDigits: 5 })} BNB`;
+
+export function parseBnb(text: string): bigint | undefined {
+  const clean = text.trim();
+  return /^\d{1,4}(\.\d{0,6})?$/.test(clean) ? parseUnits(clean, 18) : undefined;
+}
+
+export const day = (seconds: number) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(seconds * 1000);
+
 /** Whole or two-decimal dollars only. Returns undefined for anything else. */
 export function parseDollars(text: string): bigint | undefined {
   const clean = text.trim().replace(/^\$/, "").replaceAll(",", "");

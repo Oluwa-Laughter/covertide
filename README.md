@@ -14,7 +14,7 @@ a check that does nothing look the same.
 | Recipient and sponsor app | Built and tested on a local chain. Not yet tested on testnet with a real wallet |
 | Refill bot | Built, 7 local tests passing. Dry run on testnet only: it starts sending once its key is set |
 | Loan contract, `CoverLoans` | [On BSC testnet](https://testnet.bscscan.com/address/0xB7A020081950c5a146006E2611D6EF0E6f7f1140), tested there with real decryption. 27 local tests passing. Not audited |
-| Borrow app | Not started |
+| Borrow app | Built and tested on a local chain. Not yet tested on testnet with a real wallet |
 
 ## Who can see what
 

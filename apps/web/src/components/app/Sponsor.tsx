@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Hex } from "viem";
 import { usePublicClient } from "wagmi";
@@ -97,6 +98,7 @@ export function Sponsor({ plan, hidden }: { plan: Plan; hidden: Hidden }) {
       {(invited || active) && (
         <div className="mt-5 flex flex-wrap gap-3">
           <Button look="quiet" onClick={() => setSheet("fund")}>Add money</Button>
+          <Link href={`/app/borrow#plan-${plan.id}`} className="inline-flex min-h-12 items-center rounded-full border-2 border-deep/20 px-6 font-semibold hover:border-deep">Borrow to add</Link>
           <Button look="quiet" onClick={() => setSheet("cap")}>Change limit</Button>
           {due && <Button look="quiet" onClick={() => setSheet("check")}>Check now</Button>}
         </div>

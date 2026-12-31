@@ -33,6 +33,10 @@ Taken 29 Dec 2026. Change one only by editing this file with the reason.
   decryption happen only in the browser.
 - **Live-run script:** `packages/live-run` drives the deployed contract with `@zama-fhe/sdk` 3.10.0 and viem 2.58.16,
   pinned exactly. It is a private package and never ships in the app.
+- **Borrowing limit in the app** is 2% under the contract's, so a small price move before the transaction lands cannot turn
+  a loan into zero. If the pool is short, the app says nothing was lent and offers the BNB back.
+- **One flow for someone with only BNB:** the cover screen can create the plan and borrow into its pot in one go.
+- **One reading permit** covers the token and both contracts, so the wallet asks for one signature per visit.
 - **Finding plans:** the app reads the newest 300 plans from the contract and keeps the ones for this wallet. Reading
   events instead needs an indexer. Change this before the contract holds more plans than that.
 - **Invite links** carry the address after a `#`, which browsers never send to our server.
